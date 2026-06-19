@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="LinkUpPro.Application/LinkUpPro.Application.csproj" />
+  <Project Path="LinkUpPro.Domain/LinkUpPro.Domain.csproj" />
+  <Project Path="LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.csproj" />
+  <Project Path="LinkUpPro.Shared/LinkUpPro.Shared.csproj" />
+  <Project Path="LinkUpPro.Web/LinkUpPro.Web.csproj" />
+</Solution>
