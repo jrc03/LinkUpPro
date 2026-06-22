@@ -11,16 +11,22 @@ namespace LinkUpPro.Infrastructure.Persistence
         public static void AddInfrastructurePersistence(this IServiceCollection services, IConfiguration config)
         {
              #region Context
-            services.AddDbContext<DbContext>((serviceProvider, opt) =>
-            {
-                opt.EnableSensitiveDataLogging();
-                opt.UseSqlServer(
-                    config.GetConnectionString("DefaultConnection"),
-                    m => m.MigrationsAssembly(typeof(DbContext).Assembly.FullName));
-            },
-            contextLifetime: ServiceLifetime.Scoped,
-            optionsLifetime: ServiceLifetime.Scoped);
-            #endregion
+             var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+             var isDevelopment = string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase);
+
+             services.AddDbContext<AppDbContext>((serviceProvider, opt) =>
+             {
+                 if (isDevelopment)
+                 {
+                     opt.EnableSensitiveDataLogging();
+                 }
+                 opt.UseSqlServer(
+                     config.GetConnectionString("DefaultConnection"),
+                     m => m.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName));
+             },
+             contextLifetime: ServiceLifetime.Scoped,
+             optionsLifetime: ServiceLifetime.Scoped);
+             #endregion
 
             #region Repositories
 

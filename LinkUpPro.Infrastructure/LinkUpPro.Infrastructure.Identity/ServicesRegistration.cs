@@ -13,9 +13,15 @@ namespace LinkUpPro.Infrastructure.Identity
         public static void AddInfrastructureIdentity(this IServiceCollection services, IConfiguration config)
         {
             #region Context
+            var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+            var isDevelopment = string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase);
+
             services.AddDbContext<IdentityContext>((serviceProvider, opt) =>
             {
-                opt.EnableSensitiveDataLogging();
+                if (isDevelopment)
+                {
+                    opt.EnableSensitiveDataLogging();
+                }
                 opt.UseSqlServer(
                     config.GetConnectionString("DefaultConnection"),
                     m => m.MigrationsAssembly(typeof(IdentityContext).Assembly.FullName));
