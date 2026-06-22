@@ -1,7 +1,10 @@
 <Solution>
+  <Folder Name="/LinkUpPro.Infrastructure/">
+    <Project Path="LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.Identity/LinkUpPro.Infrastructure.Identity.csproj" />
+    <Project Path="LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.Persistence/LinkUpPro.Infrastructure.Persistence.csproj" />
+  </Folder>
   <Project Path="LinkUpPro.Application/LinkUpPro.Application.csproj" />
   <Project Path="LinkUpPro.Domain/LinkUpPro.Domain.csproj" />
-  <Project Path="LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.csproj" />
   <Project Path="LinkUpPro.Shared/LinkUpPro.Shared.csproj" />
   <Project Path="LinkUpPro.Web/LinkUpPro.Web.csproj" />
 </Solution>
