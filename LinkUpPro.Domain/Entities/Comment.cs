@@ -5,9 +5,9 @@ namespace LinkUpPro.Domain.Entities
 {
     public class Comment : BaseEntityWithCreatedAt<Guid>
     {
-        public int PostId { get; set; }
+        public Guid PostId { get; set; }
         public string UserId { get; set; } = string.Empty;
-        public int? ParentCommentId { get; set; }
+        public Guid? ParentCommentId { get; set; }
         public string Content { get; set; } = string.Empty;
         public bool IsEdited { get; set; }
         public bool IsDeleted { get; set; }

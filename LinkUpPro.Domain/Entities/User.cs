@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace LinkUpPro.Domain.Entities
 {
     public class User : BaseEntityWithCreatedAt<string>
@@ -8,10 +5,6 @@ namespace LinkUpPro.Domain.Entities
         public string Name { get; set; } = string.Empty;     
         public string LastName { get; set; } = string.Empty;     
         public string ProfilePhoto { get; set; } = string.Empty;     
-        public string UserName { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-        public string Phone { get; set; } = string.Empty;
-        public bool IsActive { get; set; } = false;
         public DateTime? UpdatedAt { get; set; }
 
         // Navigation properties (non-virtual to avoid lazy loading cycle serialization)

@@ -5,7 +5,7 @@ namespace LinkUpPro.Domain.Entities
 {
     public class Attack : BaseEntityWithCreatedAt<Guid>
     {
-        public int GameId { get; set; }
+        public Guid GameId { get; set; }
         public string AttackerId { get; set; } = string.Empty;
         public int Row { get; set; }
         public int Column { get; set; }

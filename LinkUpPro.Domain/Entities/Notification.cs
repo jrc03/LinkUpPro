@@ -8,8 +8,8 @@ namespace LinkUpPro.Domain.Entities
         public string TriggerUserId { get; set; } = string.Empty;
         public string RecipientUserId { get; set; } = string.Empty;
         public NotificationType Type { get; set; }
-        public int? PostId { get; set; }
-        public int? CommentId { get; set; }
+        public Guid? PostId { get; set; }
+        public Guid? CommentId { get; set; }
         public string Description { get; set; } = string.Empty;
         public bool IsRead { get; set; }
 
