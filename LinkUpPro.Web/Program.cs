@@ -1,5 +1,6 @@
 using LinkUpPro.Infrastructure.Identity;
 using LinkUpPro.Infrastructure.Persistence;
+using LinkUpPro.Shared;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddInfrastructureIdentity(builder.Configuration);
 builder.Services.AddInfrastructurePersistence(builder.Configuration);
+builder.Services.AddSharedLayer(builder.Configuration);
 
 var app = builder.Build();
 

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.Persistence/LinkUpPro.Infrastructure.Persistence.csproj" />
+    <ProjectReference Include="../LinkUpPro.Shared/LinkUpPro.Shared.csproj" />
     <ProjectReference Include="..\LinkUpPro.Application\LinkUpPro.Application.csproj" />
     <ProjectReference Include="..\LinkUpPro.Infrastructure\LinkUpPro.Infrastructure.Identity\LinkUpPro.Infrastructure.Identity.csproj" />
   </ItemGroup>
