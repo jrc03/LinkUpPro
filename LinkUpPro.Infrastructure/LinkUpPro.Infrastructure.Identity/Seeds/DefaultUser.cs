@@ -14,7 +14,7 @@ namespace LinkUpPro.Infrastructure.Identity.Seeds
                 UserName = "johndoe",
                 Email = "johndoe@gmail.com",
                 EmailConfirmed = true,
-                PhoneNumber = "809-123-4567"
+   
             };
             var entityUser = await userManager.FindByEmailAsync(appUser.Email);
             if (entityUser is null)
@@ -28,6 +28,7 @@ namespace LinkUpPro.Infrastructure.Identity.Seeds
                         Id = appUser.Id,
                         Name = "John",
                         LastName = "Doe",
+                        Phone = "809-123-4567",
                         ProfilePhoto = ""
                     };
                     await repository.AddAsync(user);
