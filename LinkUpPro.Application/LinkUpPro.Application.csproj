@@ -2,7 +2,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LinkUpPro.Domain\LinkUpPro.Domain.csproj" />
-    <ProjectReference Include="..\LinkUpPro.Shared\LinkUpPro.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
