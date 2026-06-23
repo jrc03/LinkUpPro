@@ -1,12 +1,13 @@
+using LinkUpPro.Application.Interfaces;
 using Microsoft.AspNetCore.Http;
 
 namespace LinkUpPro.Shared.Services
 {
-    public static class FileManager
+    public class FileManager : IFileManager
     {
         private static readonly string[] _allowedExtensions = { ".jpg", ".jpeg", ".png" };
 
-        public static string? Upload<TKey>(IFormFile? file, TKey id, string folderName, bool isEditMode = false, string? imagePath = "")
+        public string? Upload<TKey>(IFormFile? file, TKey id, string folderName, bool isEditMode = false, string? imagePath = "")
         {
             if (isEditMode && file is null)
                 return imagePath;
@@ -52,7 +53,7 @@ namespace LinkUpPro.Shared.Services
             return $"/{basePath}/{fileName}";
         }
 
-        public static bool Delete<TKey>(TKey id, string folderName)
+        public bool Delete<TKey>(TKey id, string folderName)
         {
             var idString = id?.ToString();
             if (string.IsNullOrWhiteSpace(idString))
