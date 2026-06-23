@@ -1,10 +1,9 @@
 namespace LinkUpPro.Domain.Entities
 {
-    public class ShipPosition
+    public class ShipPosition : BaseEntity<Guid>
     {
-        public int Id { get; set; }
-        public int ShipId { get; set; }
-        public int GameId { get; set; }
+        public Guid ShipId { get; set; }
+        public Guid GameId { get; set; }
         public string PlayerId { get; set; } = string.Empty;
         public int Row { get; set; }
         public int Column { get; set; }

@@ -4,16 +4,14 @@ using LinkUpPro.Domain.Enums;
 
 namespace LinkUpPro.Domain.Entities
 {
-    public class Game
+    public class Game : BaseEntityWithCreatedAt<Guid>
     {
-        public int Id { get; set; }
         public string CreatorId { get; set; } = string.Empty;
         public string OpponentId { get; set; } = string.Empty;
         public GameStatus Status { get; set; }
         public string CurrentTurnPlayerId { get; set; } = string.Empty;
         public DateTime? TurnStartedAt { get; set; }
         public string? WinnerId { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? FinishedAt { get; set; }
 
         // Navigation properties

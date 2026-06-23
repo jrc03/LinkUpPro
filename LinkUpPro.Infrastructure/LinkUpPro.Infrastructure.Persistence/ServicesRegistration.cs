@@ -1,5 +1,7 @@
 using System.Security.Cryptography.X509Certificates;
+using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Persistence.Context;
+using LinkUpPro.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +32,8 @@ namespace LinkUpPro.Infrastructure.Persistence
 
             #region Repositories
 
+            services.AddTransient(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
+            services.AddTransient<IUnitOfWork, UnitOfWork>();
             #endregion
         }
     }

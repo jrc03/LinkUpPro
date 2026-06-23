@@ -2,11 +2,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LinkUpPro.Domain\LinkUpPro.Domain.csproj" />
-    <ProjectReference Include="..\LinkUpPro.Shared\LinkUpPro.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="16.1.1" />
+    <PackageReference Include="FluentValidation" Version="12.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="9.0.17" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.17" />
   </ItemGroup>
 
   <PropertyGroup>
