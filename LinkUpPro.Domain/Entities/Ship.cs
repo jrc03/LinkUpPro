@@ -2,9 +2,8 @@ using System.Collections.Generic;
 
 namespace LinkUpPro.Domain.Entities
 {
-    public class Ship
+    public class Ship : BaseEntity<Guid>
     {
-        public int Id { get; set; }
         public int GameId { get; set; }
         public string PlayerId { get; set; } = string.Empty;
         public int Size { get; set; }
