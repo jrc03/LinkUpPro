@@ -4,8 +4,7 @@ namespace LinkUpPro.Domain.Entities
     {
         public string Name { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
-        public string PhoneNumber { get; set; } = string.Empty;
-
+        public string Phone { get; set; } = string.Empty;
         public string ProfilePhoto { get; set; } = string.Empty;
         public DateTime? UpdatedAt { get; set; }
 
@@ -13,13 +12,13 @@ namespace LinkUpPro.Domain.Entities
         public ICollection<Post> Posts { get; set; } = new List<Post>();
         public ICollection<Comment> Comments { get; set; } = new List<Comment>();
         public ICollection<Reaction> Reactions { get; set; } = new List<Reaction>();
-
+        
         public ICollection<Notification> NotificationsReceived { get; set; } = new List<Notification>();
         public ICollection<Notification> NotificationsSent { get; set; } = new List<Notification>();
-
+        
         public ICollection<Friendship> FriendshipsInitiated { get; set; } = new List<Friendship>();
         public ICollection<Friendship> FriendshipsReceived { get; set; } = new List<Friendship>();
-
+        
         public ICollection<FriendRequest> FriendRequestsSent { get; set; } = new List<FriendRequest>();
         public ICollection<FriendRequest> FriendRequestsReceived { get; set; } = new List<FriendRequest>();
 
