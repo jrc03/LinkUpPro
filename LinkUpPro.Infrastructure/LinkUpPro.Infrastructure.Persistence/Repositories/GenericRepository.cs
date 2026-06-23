@@ -1,18 +1,19 @@
 using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Interfaces;
+using LinkUpPro.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace LinkUpPro.Infrastructure.Persistence.Repositories
 {
-    public abstract class GenericRepository<T, TKey> : IGenericRepository<T, TKey>
+    public class GenericRepository<T, TKey> : IGenericRepository<T, TKey>
     where T : BaseEntity<TKey>
     
     {
-        private readonly DbContext _context;
+        private readonly AppDbContext _context;
         protected DbSet<T> Entities => _context.Set<T>();
 
-        public GenericRepository(DbContext context)
+        public GenericRepository(AppDbContext context)
         {
             _context = context;
         }

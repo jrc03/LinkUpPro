@@ -1,14 +1,14 @@
-using System.Data.Common;
 using LinkUpPro.Domain.Interfaces;
+using LinkUpPro.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
 namespace LinkUpPro.Infrastructure.Persistence.Repositories
 {
     public class UnitOfWork : IUnitOfWork
     {
-        private readonly DbContext _context;
+        private readonly AppDbContext _context;
 
-        public UnitOfWork(DbContext context)
+        public UnitOfWork(AppDbContext context)
         {
             _context = context;
         }
