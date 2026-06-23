@@ -1,5 +1,8 @@
+using LinkUpPro.Domain.Entities;
+using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Identity.Context;
 using LinkUpPro.Infrastructure.Identity.Entities;
+using LinkUpPro.Infrastructure.Identity.Seeds;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +65,18 @@ namespace LinkUpPro.Infrastructure.Identity
             });
 
             #endregion
+        }
 
+        public static async Task RunIdentitySeedAsync(this IServiceProvider service)
+        {
+            using var scope = service.CreateScope();
+            var servicesProvider = scope.ServiceProvider;
+
+            var userManager = servicesProvider.GetRequiredService<UserManager<AppUser>>();
+            var repository = servicesProvider.GetRequiredService<IGenericRepository<User, string>>();
+            var uof = servicesProvider.GetRequiredService<IUnitOfWork>();
+
+            await DefaultUser.SeedAsync(userManager, repository, uof);
 
         }
     }

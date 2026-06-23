@@ -12,6 +12,9 @@ builder.Services.AddSharedLayer(builder.Configuration);
 
 var app = builder.Build();
 
+//inyección para seeds
+await app.Services.RunIdentitySeedAsync();
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
