@@ -28,21 +28,26 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
         public async Task<T?> DeleteAsync(TKey id)
         {
             T? entity = await Entities.FindAsync(id);
-            if(entity is null)
+            if (entity is null)
                 return null;
             
             var entry = _context.Entry(entity);
             var property = entry.Metadata.FindProperty("IsDeleted");
-            if(property is not null && property.ClrType == typeof(bool))
+            if (property is not null && property.ClrType == typeof(bool))
             {
                 entry.Property("IsDeleted").CurrentValue = true;
                 entry.State = EntityState.Modified;
             }
+            // Para evitar cualquier inconveniente llamando esto donde no se debe
+            else
+            {
+                throw new InvalidOperationException($"La entidad {typeof(T).Name} no soporta borrado lógico (no tiene la propiedad IsDeleted).");
+            }
             return entity;
         }
 
-        public IQueryable<T> GetAll()
-            => Entities.AsNoTracking();
+        public IQueryable<T> GetAll(bool trackChanges = false)
+            => trackChanges ? Entities : Entities.AsNoTracking();
 
         public async Task<T?> GetById(TKey id)
             => await Entities.FindAsync(id);
@@ -53,6 +58,9 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
             if (existing is null)
                 return null;
             
+            // Forzar que el Id coincida para evitar excepciones al actualizar la clave primaria en EF
+            value.Id = id;
+
             var entry = _context.Entry(existing);
             var isDeletedProperty = entry.Metadata.FindProperty("IsDeleted");
             bool wasDeleted = false;
@@ -62,9 +70,16 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
             
             entry.CurrentValues.SetValues(value);
 
-            if(isDeletedProperty is not null)
+            if (isDeletedProperty is not null)
                 entry.Property("IsDeleted").CurrentValue = wasDeleted;
             
+            // Evitar que la fecha de creación original se sobrescriba
+            var createdAtProperty = entry.Metadata.FindProperty("CreatedAt");
+            if (createdAtProperty is not null)
+            {
+                entry.Property("CreatedAt").IsModified = false;
+            }
+
             return existing;
         }
     }

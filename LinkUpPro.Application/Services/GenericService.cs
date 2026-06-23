@@ -1,21 +1,26 @@
 using AutoMapper;
 using FluentValidation;
 using LinkUpPro.Application.Interfaces;
+using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace LinkUpPro.Application.Services
 {
     public class GenericService<TEntity, TDto, TKey> : IGenericService<TEntity, TDto, TKey>
-    where TEntity : class
+    where TEntity : BaseEntity<TKey>
     where TDto : class
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
-        private readonly IValidator<TDto> _validator;
+        private readonly IValidator<TDto>? _validator;
         private readonly IGenericRepository<TEntity, TKey> _repository;
 
-        public GenericService(IUnitOfWork unitOfWork, IMapper mapper, IValidator<TDto> validator, IGenericRepository<TEntity, TKey> repository)
+        public GenericService(
+            IUnitOfWork unitOfWork, 
+            IMapper mapper, 
+            IValidator<TDto>? validator, 
+            IGenericRepository<TEntity, TKey> repository)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
@@ -26,7 +31,8 @@ namespace LinkUpPro.Application.Services
         public async Task<TDto?> AddAsync(TDto dto)
         {
             ArgumentNullException.ThrowIfNull(dto);
-            await _validator.ValidateAndThrowAsync(dto);
+            if (_validator is not null)
+                await _validator.ValidateAndThrowAsync(dto);
 
             var entity = _mapper.Map<TEntity>(dto);
             await _repository.AddAsync(entity);
@@ -38,7 +44,8 @@ namespace LinkUpPro.Application.Services
         public async Task<TDto?> UpdateAsync(TDto dto, TKey id)
         {
             ArgumentNullException.ThrowIfNull(dto);
-            await _validator.ValidateAndThrowAsync(dto);
+            if (_validator is not null)
+                await _validator.ValidateAndThrowAsync(dto);
 
             TEntity entity = _mapper.Map<TEntity>(dto);
             TEntity? returnEntity = await _repository.UpdateAsync(id, entity);
