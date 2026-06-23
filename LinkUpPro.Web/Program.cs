@@ -6,9 +6,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSharedLayer(builder.Configuration);
 builder.Services.AddInfrastructureIdentity(builder.Configuration);
 builder.Services.AddInfrastructurePersistence(builder.Configuration);
-builder.Services.AddSharedLayer(builder.Configuration);
 
 var app = builder.Build();
 
