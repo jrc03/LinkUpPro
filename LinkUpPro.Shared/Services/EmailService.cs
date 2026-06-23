@@ -1,10 +1,11 @@
 using LinkUpPro.Application.DTOs.Email;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Settings;
+using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MimeKit;
-using MailKit.Net.Smtp;
 
 namespace LinkUpPro.Shared.Services
 {
@@ -13,9 +14,9 @@ namespace LinkUpPro.Shared.Services
         private readonly EmailSettings _emailSettings;
         private readonly ILogger<EmailService> _logger;
 
-        public EmailService(EmailSettings emailSettings, ILogger<EmailService> logger)
+        public EmailService(IOptions<EmailSettings> emailSettings, ILogger<EmailService> logger)
         {
-            _emailSettings = emailSettings;
+            _emailSettings = emailSettings.Value;
             _logger = logger;
         }
 
