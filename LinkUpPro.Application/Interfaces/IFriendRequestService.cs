@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using LinkUpPro.Application.DTOs.Email.FriendRequest;
+using LinkUpPro.Application.DTOs.FriendRequest;
 using LinkUpPro.Application.DTOs.Friendship;
 using LinkUpPro.Domain.Entities;
 

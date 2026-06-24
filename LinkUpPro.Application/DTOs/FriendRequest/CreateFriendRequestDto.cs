@@ -1,4 +1,4 @@
-namespace LinkUpPro.Application.DTOs.Email.FriendRequest
+namespace LinkUpPro.Application.DTOs.FriendRequest
 {
     public class CreateFriendRequestDto
     {

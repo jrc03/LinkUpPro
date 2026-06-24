@@ -1,5 +1,5 @@
 using AutoMapper;
-using LinkUpPro.Application.DTOs.Email.FriendRequest;
+using LinkUpPro.Application.DTOs.FriendRequest;
 using LinkUpPro.Domain.Entities;
 
 namespace LinkUpPro.Application.Mappings
