@@ -10,7 +10,7 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
     where T : BaseEntity<TKey>
     
     {
-        private readonly AppDbContext _context;
+        protected readonly AppDbContext _context;
         protected DbSet<T> Entities => _context.Set<T>();
 
         public GenericRepository(AppDbContext context)
