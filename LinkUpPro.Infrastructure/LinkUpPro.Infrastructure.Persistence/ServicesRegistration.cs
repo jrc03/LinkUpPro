@@ -1,4 +1,3 @@
-using System.Security.Cryptography.X509Certificates;
 using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Persistence.Context;
 using LinkUpPro.Infrastructure.Persistence.Repositories;
@@ -12,27 +11,31 @@ namespace LinkUpPro.Infrastructure.Persistence
     {
         public static void AddInfrastructurePersistence(this IServiceCollection services, IConfiguration config)
         {
-             #region Context
-             var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-             var isDevelopment = string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase);
+            #region Context
+            var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+            var isDevelopment = string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase);
 
-             services.AddDbContext<AppDbContext>((serviceProvider, opt) =>
-             {
-                 if (isDevelopment)
-                 {
-                     opt.EnableSensitiveDataLogging();
-                 }
-                 opt.UseSqlServer(
-                     config.GetConnectionString("DefaultConnection"),
-                     m => m.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName));
-             },
-             contextLifetime: ServiceLifetime.Scoped,
-             optionsLifetime: ServiceLifetime.Scoped);
-             #endregion
+            services.AddDbContext<AppDbContext>((serviceProvider, opt) =>
+            {
+                if (isDevelopment)
+                {
+                    opt.EnableSensitiveDataLogging();
+                }
+                opt.UseSqlServer(
+                    config.GetConnectionString("DefaultConnection"),
+                    m => m.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName));
+            },
+            contextLifetime: ServiceLifetime.Scoped,
+            optionsLifetime: ServiceLifetime.Scoped);
+            #endregion
 
             #region Repositories
 
             services.AddTransient(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
+
+            services.AddTransient<IFriendRequestRepository, FriendRequestRepository>();
+            services.AddTransient<IFriendshipRepository, FriendshipRepository>();
+
             services.AddTransient<IUnitOfWork, UnitOfWork>();
             #endregion
         }
