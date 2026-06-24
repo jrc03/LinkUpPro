@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using LinkUpPro.Application.DTOs.Friendship;
 
 namespace LinkUpPro.Application.Interfaces
@@ -12,7 +8,7 @@ namespace LinkUpPro.Application.Interfaces
         Task<bool> ReactivateFriendshipAsync(Guid friendshipId, string currentUserId);
         Task<IReadOnlyList<FriendshipDto>> GetActiveFriendsAsync(string userId);
         Task<IReadOnlyList<FriendshipDto>> GetAvailableUsersAsync(string userId);
-        Task<IReadOnlyList<FriendshipDto>> GetMutualFriendsAsync(string userId, string currentUserId);
+        Task<IReadOnlyList<FriendshipDto>> GetMutualFriendsAsync(string targetUserId, string currentUserId);
         Task<bool> AreFriendsAsync(string userId, string otherUserId);
     }
 }
