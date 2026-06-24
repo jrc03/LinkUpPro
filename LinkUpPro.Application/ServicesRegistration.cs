@@ -1,22 +1,22 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Application.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LinkUpPro.Application
 {
-    public class ServicesRegistration
+    public static class ServicesRegistration
     {
-        public static void AddApplicationLayer(IServiceProvider services)
+        public static void AddApplicationLayer(this IServiceCollection services)
         {
             // AutoMapper escanea todos los Profile en este Assembly automáticamente
             //todo implementar cuando termine los servicios
-            // services.AddAutoMapper(Assembly.GetExecutingAssembly());
-            // services.AddScoped<IFriendRequestService, FriendRequestService>();
-            // services.AddScoped<IFriendshipService, FriendshipService>();
+            // AutoMapper escanea todos los Profile en este Assembly automáticamente?
+            services.AddAutoMapper(Assembly.GetExecutingAssembly());
+
+            // Registro de los servicios de negocio específicos como Scoped
+            services.AddScoped<IFriendRequestService, FriendRequestService>();
+            services.AddScoped<IFriendshipService, FriendshipService>();
         }
     }
 }
