@@ -4,7 +4,6 @@ using FluentValidation;
 using LinkUpPro.Application.DTOs.Email;
 using LinkUpPro.Application.DTOs.User;
 using LinkUpPro.Application.Interfaces;
-using LinkUpPro.Application.Validators.User;
 using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Identity.Entities;
@@ -17,17 +16,21 @@ namespace LinkUpPro.Infrastructure.Identity.Services
     {
         private readonly IUserRepository _userRepository;
         private readonly IValidator<RegisterUserDto> _createValidator;
+        private readonly IValidator<LoginDto> _loginValidator;
         private readonly UserManager<AppUser> _userManager;
+        private readonly SignInManager<AppUser> _signInManager;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IEmailService _emailService;
 
-        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService)
+        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator)
         {
             _userRepository = userRepository;
             _createValidator = createValidator;
             _userManager = userManager;
             _unitOfWork = unitOfWork;
             _emailService = emailService;
+            _signInManager = signInManager;
+            _loginValidator = loginValidator;
         }
         public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin)
         {
@@ -129,6 +132,77 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             throw new NotImplementedException();
         }
 
+        public async Task<LoginResponseDto> AuthenticateAsync(LoginDto dto)
+        {
+            LoginResponseDto response = new()
+            {
+                Id = "",
+                UserName = "",
+                Email = "",
+                LastName = "",
+                HasError = false
+            };
+
+            var validationResult = await _loginValidator.ValidateAsync(dto);
+            if (!validationResult.IsValid)
+            {
+                response.HasError = true;
+                response.Error = validationResult.Errors.FirstOrDefault()?.ErrorMessage ?? "Datos de formulario inválidos.";
+                return response;
+            }
+
+            var appUser = await _userManager.FindByNameAsync(dto.UserName);
+            if (appUser is null)
+            {
+                response.HasError = true;
+                response.Error = "El nombre de usuario o contraseña son incorrectos.";
+                return response;
+            }
+
+            if (!appUser.EmailConfirmed)
+            {
+                response.HasError = true;
+                response.Error = "Su cuenta se encuentra inactiva, debe activarla mediante el enlace enviado a su correo electronico";
+                return response;
+            }
+
+            var result = await _signInManager.PasswordSignInAsync(appUser.UserName ?? "", dto.Password, dto.RememberMe, true);
+
+            if (result.IsLockedOut)
+            {
+                response.HasError = true;
+                response.Error = "La cuenta se encuentra bloqueada temporalmente debido a varios intentos fallidos.Inténtelo nuevamente en 15 minutos o restablezca sucontraseña.";
+                return response;
+            }
+
+            if (!result.Succeeded)
+            {
+                response.HasError = true;
+                response.Error = "El nombre de usuario o contraseña son incorrectos";
+                return response;
+            }
+
+            // Si AppUser existe, este siempre existirá, por eso no validacion, pero lamentablemente por NullReference la hago
+            var user = await _userRepository.GetById(appUser.Id);
+            if (user is null)
+            {
+                response.HasError = true;
+                response.Error = "Hubo un error inesperado";
+                return response;
+            }
+            // mapping
+
+            response.Id = appUser.Id;
+            response.Email = appUser.Email ?? "";
+            response.UserName = appUser.UserName ?? "";
+            response.Name = user.Name;
+            response.LastName = user.LastName;
+            response.Phone = user.Phone;
+            response.IsVerified = appUser.EmailConfirmed;
+
+            return response;
+        }
+
 
         #region Private methods
 
@@ -158,7 +232,6 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             return resetUri;
         }
-
 
         #endregion
     }
