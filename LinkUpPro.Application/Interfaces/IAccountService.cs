@@ -6,6 +6,7 @@ namespace LinkUpPro.Application.Interfaces
     {
         Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin);
         Task<string> ConfirmAccountAsync(string userId, string token);
+        Task<string> ResendActivationEmailAsync(string userName, string origin);
         Task<LoginResponseDto> AuthenticateAsync(LoginDto dto);
         
         // Task<UserResponseDto> ResetPasswordAsync(ResetPasswordRequestDto request);

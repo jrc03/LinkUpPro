@@ -1,5 +1,6 @@
 using System.Text;
 using System.Transactions;
+using Azure.Identity;
 using FluentValidation;
 using LinkUpPro.Application.DTOs.Email;
 using LinkUpPro.Application.DTOs.User;
@@ -9,6 +10,7 @@ using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Identity.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace LinkUpPro.Infrastructure.Identity.Services
 {
@@ -21,8 +23,9 @@ namespace LinkUpPro.Infrastructure.Identity.Services
         private readonly SignInManager<AppUser> _signInManager;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IEmailService _emailService;
+        private readonly IMemoryCache _cache;
 
-        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator)
+        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache)
         {
             _userRepository = userRepository;
             _createValidator = createValidator;
@@ -31,6 +34,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             _emailService = emailService;
             _signInManager = signInManager;
             _loginValidator = loginValidator;
+            _cache = cache;
         }
         public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin)
         {
@@ -127,9 +131,80 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 return response;
             }
         }
-        public Task<string> ConfirmAccountAsync(string userId, string token)
+        public async Task<string> ConfirmAccountAsync(string userId, string token)
         {
-            throw new NotImplementedException();
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+                return "El enlace de activación no es válido o ya fue utilizado.";
+
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user is null)
+                return "No hay una cuenta registrada con este usuario";
+
+            try
+            {
+                token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
+
+                var result = await _userManager.ConfirmEmailAsync(user, token);
+
+                if (result.Succeeded)
+                {
+                    return "Su cuenta fue activada correctamente. Ya puede iniciar sesión.";
+                }
+                return "El enlace de activación no es válido o ya fue utilizado";
+            }
+            catch
+            {
+                return "El enlace de activación no es válido o ya fue utilizado.";
+            }
+        }
+
+        public async Task<string> ResendActivationEmailAsync(string userName, string origin)
+        {
+            string successMessage = "Si la cuenta existe y todavia no ha sido activada, recibirá un nuevo enlace de activación";
+
+            if (string.IsNullOrWhiteSpace(userName))
+                return "El nombre de usuario es requerido.";
+
+            string cacheKey = $"ActivationRequest_{userName.Trim().ToLower()}";
+            if (_cache.TryGetValue(cacheKey, out _))
+            {
+                // si ya se pidió uno hace 5 mins, se corta flujo
+                return successMessage;
+            }
+
+            // registrar la soli en caché para que expire en 5 mins
+            _cache.Set(cacheKey, true, TimeSpan.FromMinutes(5));
+
+            var appUser = await _userManager.FindByNameAsync(userName);
+            if (appUser is null)
+            {
+                return successMessage;
+            }
+
+            if (appUser.EmailConfirmed)
+            {
+                return successMessage;
+            }
+
+            try
+            {
+                string token = await _userManager.GenerateEmailConfirmationTokenAsync(appUser);
+                string verificationUri = await GetVerificationEmailUri(appUser, origin);
+
+                await _emailService.SendAsync(new EmailRequestDto()
+                {
+                    ToEmail = appUser.Email!,
+                    Subject = "Nuevo Enlace de Activación - LinkUpPro",
+                    Body = $"Hola, {appUser.UserName}, has solicitado un nuevo enlace. Por favor confirma tu cuenta visitando esta URL: {verificationUri}"
+                });
+                return successMessage;
+            }
+            catch
+            {
+                return successMessage;
+            }
+
         }
 
         public async Task<LoginResponseDto> AuthenticateAsync(LoginDto dto)
