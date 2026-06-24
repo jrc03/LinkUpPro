@@ -1,13 +1,10 @@
-using System.Net.Http.Headers;
-using System.Reflection.Metadata.Ecma335;
 using AutoMapper;
-using LinkUpPro.Application.DTOs.Email.FriendRequest;
+using LinkUpPro.Application.DTOs.FriendRequest;
 using LinkUpPro.Application.DTOs.Friendship;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Enums;
 using LinkUpPro.Domain.Interfaces;
-using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace LinkUpPro.Application.Services
 {
@@ -25,23 +22,40 @@ namespace LinkUpPro.Application.Services
             if (request.ReceiverId != currentUserId) return null;
             if (request.Status != FriendRequestStatus.Pending) return null;
 
+            FriendshipDto result;
+
             request.Status = FriendRequestStatus.Accepted;
             request.UpdatedAt = DateTime.UtcNow;
             await _friendRequestRepository.UpdateAsync(requestId, request);
 
-            var frienship = new Friendship
-            {
-                Id = Guid.NewGuid(),
-                User1Id = request.SenderId,
-                User2Id = request.ReceiverId,
-                Status = FriendshipStatus.Active,
-                CreatedAt = DateTime.UtcNow
-            };
+            var existingFriendship = await _friendshipRepository.GetByUsersAsync(request.SenderId, request.ReceiverId);
 
-            await _friendshipRepository.AddAsync(frienship);
+            if (existingFriendship is not null)
+            {
+                existingFriendship.Status = FriendshipStatus.Active;
+                existingFriendship.UpdatedAt = DateTime.UtcNow;
+
+                await _friendshipRepository.UpdateAsync(existingFriendship.Id, existingFriendship);
+                result = _mapper.Map<FriendshipDto>(existingFriendship);
+            }
+            else
+            {
+                var frienship = new Friendship
+                {
+                    Id = Guid.NewGuid(),
+                    User1Id = request.SenderId,
+                    User2Id = request.ReceiverId,
+                    Status = FriendshipStatus.Active,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await _friendshipRepository.AddAsync(frienship);
+                result = _mapper.Map<FriendshipDto>(frienship);
+            }
+
             await _unitOfWork.CompleteAsync();
 
-            return _mapper.Map<FriendshipDto>(frienship);
+            return result;
         }
 
         public async Task<bool> CancelRequestAsync(Guid requestId, string currentUserId)
@@ -50,6 +64,7 @@ namespace LinkUpPro.Application.Services
 
             if (request is null) return false;
             if (request.SenderId != currentUserId) return false;
+
             if (request.Status != FriendRequestStatus.Pending) return false;
 
             request.Status = FriendRequestStatus.Cancelled;
@@ -64,7 +79,7 @@ namespace LinkUpPro.Application.Services
         {
             var request = await _friendRequestRepository.GetById(requestId);
             if (request is null) return false;
-            if (request.SenderId != currentUserId && request.ReceiverId != currentUserId) return false;
+            if (request.SenderId != currentUserId) return false;
             if (request.Status == FriendRequestStatus.Pending) return false;
 
             if (request.SenderId == currentUserId)

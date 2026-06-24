@@ -50,24 +50,33 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                 .ToListAsync();
         }
 
-        public async Task<IReadOnlyList<Friendship>> GetMutualFriendsAsync(string userId, string otherUserId)
+        public async Task<Friendship?> GetByUsersAsync(string userId1, string userId2)
         {
-            // IDs de amigos del usuario actual
+            // Buscamos en cualquier dirección (User1 -> User2 o User2 -> User1)
+            // y en cualquier estado (Active, Deleted)
+            return await _context.Friendships
+                .FirstOrDefaultAsync(f =>
+                    (f.User1Id == userId1 && f.User2Id == userId2) ||
+                    (f.User1Id == userId2 && f.User2Id == userId1));
+        }
+
+        public async Task<IReadOnlyList<Friendship>> GetMutualFriendsAsync(string currentUserId, string targetUserId)
+        {
+            // IDs de amigos míos reales (Usuario Actual Logueado)
             var myFriendIds = await _context.Friendships
-                .Where(f =>
-                    (f.User1Id == userId || f.User2Id == userId) &&
-                    f.Status == FriendshipStatus.Active)
-                .Select(f => f.User1Id == userId ? f.User2Id : f.User1Id)
+                .Where(f => (f.User1Id == currentUserId || f.User2Id == currentUserId) && f.Status == FriendshipStatus.Active)
+                .Select(f => f.User1Id == currentUserId ? f.User2Id : f.User1Id)
                 .ToListAsync();
 
-            // Amistades del otro usuario que intersectan con los míos
+            // Buscamos las amistades de Él (targetUserId) que intersectan con mis amigos
             return await _context.Friendships
                 .Include(f => f.User1)
                 .Include(f => f.User2)
-                .Where(f =>
-                    (f.User1Id == otherUserId || f.User2Id == otherUserId) &&
-                    f.Status == FriendshipStatus.Active &&
-                    (myFriendIds.Contains(f.User1Id) || myFriendIds.Contains(f.User2Id)))
+                .Where(f => f.Status == FriendshipStatus.Active &&
+                    // Si Él es User1, el amigo mutuo es User2 (y descartamos que sea yo mismo)
+                    ((f.User1Id == targetUserId && myFriendIds.Contains(f.User2Id) && f.User2Id != currentUserId) ||
+                     // Si Él es User2, el amigo mutuo es User1 (y descartamos que sea yo mismo)
+                     (f.User2Id == targetUserId && myFriendIds.Contains(f.User1Id) && f.User1Id != currentUserId)))
                 .AsNoTracking()
                 .ToListAsync();
         }

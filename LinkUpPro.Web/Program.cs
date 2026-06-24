@@ -1,3 +1,5 @@
+using LinkUpPro.Application;
+using LinkUpPro.Application.Mappings;
 using LinkUpPro.Infrastructure.Identity;
 using LinkUpPro.Infrastructure.Persistence;
 using LinkUpPro.Shared;
@@ -9,6 +11,13 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSharedLayer(builder.Configuration);
 builder.Services.AddInfrastructureIdentity(builder.Configuration);
 builder.Services.AddInfrastructurePersistence(builder.Configuration);
+builder.Services.AddApplicationLayer();
+
+// Registrar AutoMapper escaneando todos los Profiles del ensamblado de Application
+builder.Services.AddAutoMapper(cfg =>
+{
+    cfg.AddMaps(typeof(FriendRequestProfile).Assembly);
+});
 
 var app = builder.Build();
 
