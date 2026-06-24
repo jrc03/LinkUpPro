@@ -4,7 +4,6 @@ using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
-
 namespace LinkUpPro.Application.Services
 {
     public class GenericService<TEntity, TDto, TKey> : IGenericService<TEntity, TDto, TKey>
@@ -68,6 +67,7 @@ namespace LinkUpPro.Application.Services
 
         public async Task<IReadOnlyList<TDto>> GetAllAsync()
         {
+            //todo buscar otra forma de hacer esto sin ef.
             var listEntities = await _repository.GetAll().ToListAsync();
             var listEntitiesDtos = _mapper.Map<IReadOnlyList<TDto>>(listEntities);
 
