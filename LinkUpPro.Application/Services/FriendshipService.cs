@@ -1,89 +1,187 @@
 using AutoMapper;
 using LinkUpPro.Application.DTOs.Friendship;
 using LinkUpPro.Application.Interfaces;
-using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Enums;
 using LinkUpPro.Domain.Interfaces;
 
 namespace LinkUpPro.Application.Services
 {
-    public class FriendshipService(IUnitOfWork unitOfWork, IFriendshipRepository friendshipRepository, IMapper mapper) : IFriendshipService
+    public class FriendshipService(IUnitOfWork unitOfWork, IFriendshipRepository friendshipRepository, IMapper mapper, IAccountService accountService) : IFriendshipService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IFriendshipRepository _friendshipRepository = friendshipRepository;
         private readonly IMapper _mapper = mapper;
+        private readonly IAccountService _accountService = accountService;
 
         public async Task<bool> AreFriendsAsync(string userId, string otherUserId)
         {
             return await _friendshipRepository.AreFriendsActiveAsync(userId, otherUserId);
         }
 
+        public async Task<FriendshipDto?> GetActiveFriendAsync(string userId, string friendId)
+        {
+            var friendship = await _friendshipRepository.GetByUsersAsync(userId, friendId);
+            if (friendship == null || friendship.Status != FriendshipStatus.Active)
+                return null;
+
+            bool iAmUser1 = friendship.User1Id == userId;
+            var friend = iAmUser1 ? friendship.User2 : friendship.User1;
+            if (friend is null || !await _accountService.IsAccountActiveAsync(friend.Id))
+                return null;
+
+            var mutuals = await _friendshipRepository.GetMutualFriendsAsync(userId, friend.Id);
+            var activeMutuals = new List<UserSummaryDto>();
+            if (mutuals.Any())
+            {
+                var candidateIds = mutuals.Select(f => f.User1Id != friend.Id && f.User1Id != userId ? f.User1Id : f.User2Id).ToList();
+                var activeUserIds = await _accountService.GetActiveUserIdsAsync(candidateIds);
+                var activeUserSet = new HashSet<string>(activeUserIds);
+                activeMutuals = mutuals.Where(f => {
+                    var mId = f.User1Id != friend.Id && f.User1Id != userId ? f.User1Id : f.User2Id;
+                    return activeUserSet.Contains(mId);
+                }).Select(f => {
+                    var mId = f.User1Id != friend.Id && f.User1Id != userId ? f.User1Id : f.User2Id;
+                    var mUser = f.User1Id == mId ? f.User1 : f.User2;
+                    return new UserSummaryDto
+                    {
+                        Id = mId,
+                        FullName = $"{mUser!.Name} {mUser.LastName}",
+                        UserName = mUser.UserName ?? string.Empty,
+                        ProfilePhoto = mUser.ProfilePhoto
+                    };
+                }).ToList();
+            }
+
+            return new FriendshipDto
+            {
+                Id = friendship.Id,
+                FriendId = friend.Id,
+                FriendName = $"{friend.Name} {friend.LastName}",
+                FriendUserName = friend.UserName ?? string.Empty,
+                FriendPhoto = friend.ProfilePhoto,
+                Status = friendship.Status,
+                CreatedAt = friendship.CreatedAt,
+                MutualFriendsCount = activeMutuals.Count
+            };
+        }
+
         public async Task<IReadOnlyList<FriendshipDto>> GetActiveFriendsAsync(string userId)
         {
             var friendships = await _friendshipRepository.GetActiveFriendsAsync(userId);
+            if (!friendships.Any())
+                return new List<FriendshipDto>();
 
-            return friendships.Select(f =>
+            var friendProfiles = friendships.Select(f => f.User1Id == userId ? f.User2 : f.User1).Where(u => u != null).ToList();
+            var friendIds = friendProfiles.Select(u => u!.Id).ToList();
+
+            var activeUserIds = await _accountService.GetActiveUserIdsAsync(friendIds);
+            var activeUserSet = new HashSet<string>(activeUserIds);
+
+            var activeFriendships = friendships.Where(f => {
+                var friendId = f.User1Id == userId ? f.User2Id : f.User1Id;
+                return activeUserSet.Contains(friendId);
+            }).ToList();
+
+            if (!activeFriendships.Any())
+                return new List<FriendshipDto>();
+
+            var activeFriendIds = activeFriendships.Select(f => f.User1Id == userId ? f.User2Id : f.User1Id).ToList();
+            var mutualCounts = await _friendshipRepository.GetMutualFriendsCountMapAsync(userId, activeFriendIds);
+
+            var result = activeFriendships.Select(f =>
             {
                 bool iAmUser1 = f.User1Id == userId;
                 var friend = iAmUser1 ? f.User2 : f.User1;
+                var friendId = friend!.Id;
                 return new FriendshipDto
                 {
                     Id = f.Id,
-                    FriendId = friend?.Id ?? string.Empty,
-                    FriendName = friend != null ? $"{friend.Name} {friend.LastName}" : string.Empty,
-                    FriendPhoto = friend?.ProfilePhoto ?? string.Empty,
+                    FriendId = friendId,
+                    FriendName = $"{friend.Name} {friend.LastName}",
+                    FriendUserName = friend.UserName ?? string.Empty,
+                    FriendPhoto = friend.ProfilePhoto,
                     Status = f.Status,
-                    CreatedAt = f.CreatedAt
+                    CreatedAt = f.CreatedAt,
+                    MutualFriendsCount = mutualCounts.TryGetValue(friendId, out var count) ? count : 0
                 };
             }).ToList();
 
+            return result
+                .OrderBy(f => f.FriendName)
+                .ThenBy(f => f.FriendUserName)
+                .ToList();
         }
 
-        public async Task<IReadOnlyList<FriendshipDto>> GetAvailableUsersAsync(string userId)
+        public async Task<IReadOnlyList<UserSummaryDto>> GetAvailableUsersAsync(string currentUserId)
         {
-            var availableUsers = await _friendshipRepository.GetAvailableUsersAsync(userId);
+            var users = await _friendshipRepository.GetAvailableUsersAsync(currentUserId);
+            if (!users.Any())
+                return new List<UserSummaryDto>();
 
-            return availableUsers.Select(f =>
+            var userIds = users.Select(u => u.Id).ToList();
+
+            var activeUserIds = await _accountService.GetActiveUserIdsAsync(userIds);
+            var activeUserSet = new HashSet<string>(activeUserIds);
+
+            var activeUsers = users.Where(u => activeUserSet.Contains(u.Id)).ToList();
+            if (!activeUsers.Any())
+                return new List<UserSummaryDto>();
+
+            var activeUserIdsFiltered = activeUsers.Select(u => u.Id).ToList();
+            var mutualCounts = await _friendshipRepository.GetMutualFriendsCountMapForAvailableUsersAsync(currentUserId, activeUserIdsFiltered);
+
+            var result = activeUsers.Select(user => new UserSummaryDto
             {
-                bool iAmUser1 = f.User1Id == userId;
-                var friend = iAmUser1 ? f.User2 : f.User1;
-
-                return new FriendshipDto
-                {
-                    Id = f.Id,
-                    FriendId = friend?.Id ?? string.Empty,
-                    FriendName = friend != null ? $"{friend.Name} {friend.LastName}" : string.Empty,
-                    FriendPhoto = friend?.ProfilePhoto ?? string.Empty,
-                    Status = f.Status,
-                    CreatedAt = f.CreatedAt
-
-                };
+                Id = user.Id,
+                FullName = $"{user.Name} {user.LastName}",
+                UserName = user.UserName ?? string.Empty,
+                ProfilePhoto = user.ProfilePhoto,
+                MutualFriendsCount = mutualCounts.TryGetValue(user.Id, out var count) ? count : 0
             }).ToList();
+
+            return result
+                .OrderBy(u => u.FullName)
+                .ThenBy(u => u.UserName)
+                .ToList();
         }
 
-        public async Task<IReadOnlyList<FriendshipDto>> GetMutualFriendsAsync(string targetUserId, string currentUserId)
+        public async Task<IReadOnlyList<UserSummaryDto>> GetMutualFriendsAsync(string targetUserId, string currentUserId)
         {
             var mutuals = await _friendshipRepository.GetMutualFriendsAsync(currentUserId, targetUserId);
+            if (!mutuals.Any())
+                return new List<UserSummaryDto>();
 
-            return mutuals.Select(f =>
+            var candidates = mutuals.Select(f =>
             {
-                // El amigo en común es el tercero en la relación (el que NO es ninguno de los dos principales)
                 var friendId = f.User1Id != targetUserId && f.User1Id != currentUserId
                     ? f.User1Id
                     : f.User2Id;
 
                 var friend = f.User1Id == friendId ? f.User1 : f.User2;
+                return new { FriendId = friendId, Friend = friend };
+            })
+            .Where(x => x.Friend is not null)
+            .ToList();
 
-                return new FriendshipDto
+            if (!candidates.Any())
+                return new List<UserSummaryDto>();
+
+            var friendIds = candidates.Select(x => x.FriendId).ToList();
+            var activeUserIds = await _accountService.GetActiveUserIdsAsync(friendIds);
+            var activeUserSet = new HashSet<string>(activeUserIds);
+
+            return candidates
+                .Where(x => activeUserSet.Contains(x.FriendId))
+                .Select(x => new UserSummaryDto
                 {
-                    Id = f.Id,
-                    FriendId = friendId,
-                    FriendName = friend != null ? $"{friend.Name} {friend.LastName}" : string.Empty,
-                    FriendPhoto = friend?.ProfilePhoto ?? string.Empty,
-                    Status = f.Status,
-                    CreatedAt = f.CreatedAt
-                };
-            }).ToList();
+                    Id = x.FriendId,
+                    FullName = $"{x.Friend!.Name} {x.Friend.LastName}",
+                    UserName = x.Friend.UserName ?? string.Empty,
+                    ProfilePhoto = x.Friend.ProfilePhoto
+                })
+                .OrderBy(f => f.FullName)
+                .ThenBy(f => f.UserName)
+                .ToList();
         }
 
         public async Task<bool> ReactivateFriendshipAsync(Guid friendshipId, string currentUserId)
@@ -94,6 +192,7 @@ namespace LinkUpPro.Application.Services
                 return false;
 
             if (friendship.Status != FriendshipStatus.Deleted) return false;
+            if (!await BothAccountsAreActiveAsync(friendship.User1Id, friendship.User2Id)) return false;
 
             friendship.Status = FriendshipStatus.Active;
             friendship.UpdatedAt = DateTime.UtcNow;
@@ -108,17 +207,25 @@ namespace LinkUpPro.Application.Services
         {
             var frienship = await _friendshipRepository.GetById(friendshipId);
             if (frienship is null) return false;
+            if (frienship.User1Id != currentUserId && frienship.User2Id != currentUserId) return false;
 
             if (frienship.Status != FriendshipStatus.Active) return false;
+            if (!await BothAccountsAreActiveAsync(frienship.User1Id, frienship.User2Id)) return false;
 
             frienship.Status = FriendshipStatus.Deleted;
-            frienship.UpdatedAt = DateTime.Now;
+            frienship.UpdatedAt = DateTime.UtcNow;
 
             await _friendshipRepository.UpdateAsync(friendshipId, frienship);
             await _unitOfWork.CompleteAsync();
 
             return true;
 
+        }
+
+        private async Task<bool> BothAccountsAreActiveAsync(string userId1, string userId2)
+        {
+            return await _accountService.IsAccountActiveAsync(userId1)
+                && await _accountService.IsAccountActiveAsync(userId2);
         }
     }
 }

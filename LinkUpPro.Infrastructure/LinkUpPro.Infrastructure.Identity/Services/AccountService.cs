@@ -10,6 +10,7 @@ using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Identity.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace LinkUpPro.Infrastructure.Identity.Services
@@ -374,6 +375,27 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             };
 
             return dto;
+        }
+
+        public async Task<bool> IsAccountActiveAsync(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return false;
+
+            var appUser = await _userManager.FindByIdAsync(userId);
+            return appUser?.EmailConfirmed == true;
+        }
+
+        public async Task<List<string>> GetActiveUserIdsAsync(IEnumerable<string> userIds)
+        {
+            if (userIds == null || !userIds.Any())
+                return new List<string>();
+
+            var ids = userIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
+            return await _userManager.Users
+                .Where(u => ids.Contains(u.Id) && u.EmailConfirmed)
+                .Select(u => u.Id)
+                .ToListAsync();
         }
         
           public async Task<UserResponseDto> EditUser(UpdateUserDto dto)
