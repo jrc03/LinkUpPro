@@ -99,13 +99,13 @@ namespace LinkUpPro.Application.Services
         public async Task<IReadOnlyList<FriendRequestDto>> GetPendingReceivedAsync(string userId)
         {
             var list = await _friendRequestRepository.GetPendingReceivedAsync(userId);
-            return await MapRequestsWithMutualCountAsync(list);
+            return await MapRequestsWithMutualCountAsync(list, userId);
         }
 
         public async Task<IReadOnlyList<FriendRequestDto>> GetSentHistoryAsync(string userId)
         {
             var list = await _friendRequestRepository.GetSentHistoryAsync(userId);
-            return await MapRequestsWithMutualCountAsync(list);
+            return await MapRequestsWithMutualCountAsync(list, userId);
         }
 
         public async Task<bool> RejectRequestAsync(Guid requestId, string currentUserId)
@@ -165,14 +165,19 @@ namespace LinkUpPro.Application.Services
                 : (userId2, userId1);
         }
 
-        private async Task<IReadOnlyList<FriendRequestDto>> MapRequestsWithMutualCountAsync(IReadOnlyList<FriendRequest> requests)
+        private async Task<IReadOnlyList<FriendRequestDto>> MapRequestsWithMutualCountAsync(IReadOnlyList<FriendRequest> requests, string currentUserId)
         {
             var result = _mapper.Map<List<FriendRequestDto>>(requests);
+            if (!requests.Any())
+                return result;
+
+            var targetUserIds = requests.Select(r => r.SenderId == currentUserId ? r.ReceiverId : r.SenderId).ToList();
+            var mutualCounts = await _friendshipRepository.GetMutualFriendsCountMapForAvailableUsersAsync(currentUserId, targetUserIds);
 
             for (var i = 0; i < requests.Count; i++)
             {
-                var mutuals = await _friendshipRepository.GetMutualFriendsAsync(requests[i].ReceiverId, requests[i].SenderId);
-                result[i].MutualFriendsCount = mutuals.Count;
+                var targetUserId = requests[i].SenderId == currentUserId ? requests[i].ReceiverId : requests[i].SenderId;
+                result[i].MutualFriendsCount = mutualCounts.TryGetValue(targetUserId, out var count) ? count : 0;
             }
 
             return result;
