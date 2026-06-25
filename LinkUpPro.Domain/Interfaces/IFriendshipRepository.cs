@@ -13,5 +13,8 @@ namespace LinkUpPro.Domain.Interfaces
         // Un usuario es "disponible" si: está activo, no es el propio usuario,
         // no tiene amistad activa con él, y no hay solicitud pendiente entre ellos
         Task<IReadOnlyList<User>> GetAvailableUsersAsync(string currentUserId);
+
+        Task<Dictionary<string, int>> GetMutualFriendsCountMapAsync(string userId, IEnumerable<string> friendIds);
+        Task<Dictionary<string, int>> GetMutualFriendsCountMapForAvailableUsersAsync(string userId, IEnumerable<string> availableUserIds);
     }
 }

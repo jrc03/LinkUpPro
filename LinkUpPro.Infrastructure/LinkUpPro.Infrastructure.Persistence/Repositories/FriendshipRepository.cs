@@ -97,5 +97,65 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                 .AsNoTracking()
                 .ToListAsync();
         }
+
+        public async Task<Dictionary<string, int>> GetMutualFriendsCountMapAsync(string userId, IEnumerable<string> friendIds)
+        {
+            var fIds = friendIds.ToList();
+            if (!fIds.Any())
+                return new Dictionary<string, int>();
+
+            var internalFriendships = await _context.Friendships
+                .Where(f => f.Status == FriendshipStatus.Active &&
+                            fIds.Contains(f.User1Id) &&
+                            fIds.Contains(f.User2Id))
+                .Select(f => new { f.User1Id, f.User2Id })
+                .ToListAsync();
+
+            var map = fIds.ToDictionary(id => id, id => 0);
+
+            foreach (var f in internalFriendships)
+            {
+                if (map.ContainsKey(f.User1Id))
+                    map[f.User1Id]++;
+                if (map.ContainsKey(f.User2Id))
+                    map[f.User2Id]++;
+            }
+
+            return map;
+        }
+
+        public async Task<Dictionary<string, int>> GetMutualFriendsCountMapForAvailableUsersAsync(string userId, IEnumerable<string> availableUserIds)
+        {
+            var availIds = availableUserIds.ToList();
+            if (!availIds.Any())
+                return new Dictionary<string, int>();
+
+            var myFriendIds = await _context.Friendships
+                .Where(f => (f.User1Id == userId || f.User2Id == userId) && f.Status == FriendshipStatus.Active)
+                .Select(f => f.User1Id == userId ? f.User2Id : f.User1Id)
+                .ToListAsync();
+
+            if (!myFriendIds.Any())
+                return availIds.ToDictionary(id => id, id => 0);
+
+            var mutualFriendships = await _context.Friendships
+                .Where(f => f.Status == FriendshipStatus.Active &&
+                            ((myFriendIds.Contains(f.User1Id) && availIds.Contains(f.User2Id)) ||
+                             (myFriendIds.Contains(f.User2Id) && availIds.Contains(f.User1Id))))
+                .Select(f => new { f.User1Id, f.User2Id })
+                .ToListAsync();
+
+            var map = availIds.ToDictionary(id => id, id => 0);
+
+            foreach (var f in mutualFriendships)
+            {
+                if (map.ContainsKey(f.User1Id))
+                    map[f.User1Id]++;
+                else if (map.ContainsKey(f.User2Id))
+                    map[f.User2Id]++;
+            }
+
+            return map;
+        }
     }
 }
