@@ -1,5 +1,6 @@
 using System.Text;
 using System.Transactions;
+using AutoMapper;
 using Azure.Core;
 using FluentValidation;
 using LinkUpPro.Application.DTOs.Email;
@@ -25,8 +26,9 @@ namespace LinkUpPro.Infrastructure.Identity.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly IEmailService _emailService;
         private readonly IMemoryCache _cache;
+        private readonly IMapper _mapper;
 
-        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache, IValidator<ResetPasswordRequestDto> resetPasswordValidator)
+        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache, IValidator<ResetPasswordRequestDto> resetPasswordValidator, IMapper mapper)
         {
             _userRepository = userRepository;
             _createValidator = createValidator;
@@ -37,6 +39,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             _loginValidator = loginValidator;
             _cache = cache;
             _resetPasswordValidator = resetPasswordValidator;
+            _mapper = mapper;
         }
         public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin)
         {
@@ -99,14 +102,8 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                     throw new Exception(errorIdentity);
                 }
 
-                User domainuser = new()
-                {
-                    Id = appUser.Id,
-                    Name = dto.Name,
-                    LastName = dto.LastName,
-                    Phone = dto.Phone,
-                    ProfilePhoto = dto.ProfileImage
-                };
+                var domainuser = _mapper.Map<User>(dto);
+                domainuser.Id = appUser.Id;
                 await _userRepository.AddAsync(domainuser);
                 await _unitOfWork.CompleteAsync();
 

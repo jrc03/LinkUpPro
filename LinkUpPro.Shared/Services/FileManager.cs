@@ -12,8 +12,14 @@ namespace LinkUpPro.Shared.Services
             if (isEditMode && file is null)
                 return imagePath;
 
-            if (file is null)
-                return string.Empty;
+            if (file is null || file.Length <= 0 )
+                return "El archivo seleccionado está vacío o corrupto.";
+
+
+            if (file.Length > 5242880)
+            {
+                return "La imagen seleccionada no puede superar los 5mb.";
+            }
 
             var idString = id?.ToString();
             if (string.IsNullOrWhiteSpace(idString))
