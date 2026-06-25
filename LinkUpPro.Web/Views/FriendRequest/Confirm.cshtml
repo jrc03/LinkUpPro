@@ -1,0 +1,95 @@
+@model LinkUpPro.Web.ViewModels.FriendRequest.ConfirmFriendRequestViewModel
+
+@{
+    ViewData["Title"] = "Confirmar Acción";
+
+    // Mapear los nombres de acción a las rutas de POST correspondientes
+    string postAction = Model.Action switch
+    {
+        "Aceptar" => "Accept",
+        "Rechazar" => "Reject",
+        "Cancelar" => "Cancel",
+        "EliminarHistorial" => "DeleteHistory",
+        _ => ""
+    };
+
+    // Detallar el texto descriptivo de la acción
+    string questionText = Model.Action switch
+    {
+        "Aceptar" => $"¿Está seguro que desea aceptar la solicitud de amistad del usuario {Model.Request.SenderUserName}?",
+        "Rechazar" => $"¿Está seguro que desea rechazar la solicitud de amistad del usuario {Model.Request.SenderUserName}?",
+        "Cancelar" => $"¿Está seguro que desea cancelar la solicitud de amistad enviada a {Model.Request.ReceiverUserName}?",
+        "EliminarHistorial" => "¿Está seguro que desea eliminar esta solicitud de su historial?",
+        _ => "¿Está seguro que desea realizar esta acción?"
+    };
+
+    string buttonClass = Model.Action switch
+    {
+        "Aceptar" => "btn-primary",
+        "Rechazar" => "btn-outline-danger",
+        "Cancelar" => "btn-danger",
+        "EliminarHistorial" => "btn-secondary",
+        _ => "btn-primary"
+    };
+
+    string buttonText = Model.Action switch
+    {
+        "Aceptar" => "Aceptar Solicitud",
+        "Rechazar" => "Rechazar Solicitud",
+        "Cancelar" => "Cancelar Solicitud",
+        "EliminarHistorial" => "Eliminar del Historial",
+        _ => "Confirmar"
+    };
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-sm-10">
+            <div class="card border-light shadow-sm">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h5 class="card-title text-primary mb-0">Confirmar Acción</h5>
+                </div>
+                <div class="card-body py-4">
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger mb-3" role="alert">
+                            @Model.ErrorMessage
+                        </div>
+                    }
+
+                    <div class="text-center mb-4">
+                        <!-- Mostrar la foto de perfil correspondiente de quien interactuamos -->
+                        @{
+                            string photoUrl = "";
+                            string fullName = "";
+                            if (Model.Action == "Aceptar" || Model.Action == "Rechazar")
+                            {
+                                photoUrl = Model.Request.SenderPhoto;
+                                fullName = Model.Request.SenderName;
+                            }
+                            else
+                            {
+                                photoUrl = Model.Request.ReceiverPhoto;
+                                fullName = Model.Request.ReceiverName;
+                            }
+                        }
+                        <img src="@(string.IsNullOrEmpty(photoUrl) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(fullName)}&background=0d6efd&color=fff" : photoUrl)" 
+                             class="rounded-circle border mb-3" 
+                             style="width: 80px; height: 80px; object-fit: cover;" 
+                             alt="Foto de @fullName" />
+                        
+                        <p class="fs-5 text-dark px-3">@questionText</p>
+                    </div>
+
+                    <form asp-action="@postAction" asp-route-id="@Model.Request.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="d-flex justify-content-center mt-3">
+                            <a asp-action="Index" class="btn btn-outline-secondary me-2 px-4">Cancelar</a>
+                            <button type="submit" class="btn @buttonClass px-4">@buttonText</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
