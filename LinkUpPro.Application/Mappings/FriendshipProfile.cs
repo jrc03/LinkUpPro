@@ -11,6 +11,7 @@ namespace LinkUpPro.Application.Mappings
             CreateMap<Friendship, FriendshipDto>()
                 .ForMember(dest => dest.FriendId, opt => opt.Ignore())
                 .ForMember(dest => dest.FriendName, opt => opt.Ignore())
+                .ForMember(dest => dest.FriendUserName, opt => opt.Ignore())
                 .ForMember(dest => dest.FriendPhoto, opt => opt.Ignore());
         }
     }
