@@ -10,10 +10,11 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
     {
         public async Task<bool> HasPendingRequestAsync(string senderId, string receiverId)
         {
+            var pairKey = FriendRequest.CreatePairKey(senderId, receiverId);
+
             return await _context.FriendRequests
                 .AnyAsync(r =>
-                    r.SenderId == senderId &&
-                    r.ReceiverId == receiverId &&
+                    r.PairKey == pairKey &&
                     r.Status == FriendRequestStatus.Pending);
         }
 
@@ -31,7 +32,10 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
         {
             return await _context.FriendRequests
                 .Include(r => r.Receiver)
-                .Where(r => r.SenderId == userId && r.SenderHistoryVisible)
+                .Where(r =>
+                    r.SenderId == userId &&
+                    r.SenderHistoryVisible &&
+                    r.Status != FriendRequestStatus.Cancelled)
                 .OrderByDescending(r => r.CreatedAt)
                 .AsNoTracking()
                 .ToListAsync();
