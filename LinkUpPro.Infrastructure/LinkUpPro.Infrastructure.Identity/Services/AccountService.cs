@@ -375,6 +375,15 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             return dto;
         }
+
+        public async Task<bool> IsAccountActiveAsync(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return false;
+
+            var appUser = await _userManager.FindByIdAsync(userId);
+            return appUser?.EmailConfirmed == true;
+        }
         
           public async Task<UserResponseDto> EditUser(UpdateUserDto dto)
         {
