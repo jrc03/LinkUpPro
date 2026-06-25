@@ -12,8 +12,12 @@ namespace LinkUpPro.Infrastructure.Persistence.EntitiesConfiguration
 
             builder.HasKey(x => x.Id);
 
-            // Prevent duplicate pending requests between the same Sender and Receiver
-            builder.HasIndex(x => new { x.SenderId, x.ReceiverId })
+            builder.Property(x => x.PairKey)
+                .IsRequired()
+                .HasMaxLength(450);
+
+            // Prevent duplicate pending requests in either direction.
+            builder.HasIndex(x => x.PairKey)
                 .IsUnique()
                 .HasFilter("[Status] = 1"); // 1 = Pending
 
