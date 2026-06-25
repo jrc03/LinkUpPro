@@ -37,6 +37,7 @@ namespace LinkUpPro.Infrastructure.Persistence
             services.AddTransient<IFriendshipRepository, FriendshipRepository>();
 
             services.AddTransient<IUnitOfWork, UnitOfWork>();
+            services.AddTransient<IUserRepository, UserRepository>();
             #endregion
         }
     }

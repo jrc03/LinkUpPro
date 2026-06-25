@@ -1,0 +1,22 @@
+using LinkUpPro.Application.DTOs.User;
+
+namespace LinkUpPro.Application.Interfaces
+{
+    public interface IAccountService
+    {
+        Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin);
+        Task<string> ConfirmAccountAsync(string userId, string token);
+        Task<string> ResendActivationEmailAsync(string userName, string origin);
+        Task<LoginResponseDto> AuthenticateAsync(LoginDto dto);
+        Task SignOutAsync();
+        Task<UserResponseDto> ResetPasswordAsync(ResetPasswordRequestDto dto);
+        Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto dto);
+        Task<UserGetDto?> GetByUserNameAsync(string userName);
+        Task<UserResponseDto> EditUser(UpdateUserDto dto);
+
+
+        // Task<List<UserDto>> GetAllUser(bool? isActive = true);
+        // Task<UserDto?> GetUserByEmail(string email);
+        // Task<UserResponseDto> DeleteAsync(string id);
+    }
+}

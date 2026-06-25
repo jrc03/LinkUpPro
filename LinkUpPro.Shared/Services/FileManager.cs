@@ -5,15 +5,21 @@ namespace LinkUpPro.Shared.Services
 {
     public class FileManager : IFileManager
     {
-        private static readonly string[] _allowedExtensions = { ".jpg", ".jpeg", ".png" };
+        private static readonly string[] _allowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
         public string? Upload<TKey>(IFormFile? file, TKey id, string folderName, bool isEditMode = false, string? imagePath = "")
         {
             if (isEditMode && file is null)
                 return imagePath;
 
-            if (file is null)
-                return string.Empty;
+            if (file is null || file.Length <= 0 )
+                return "El archivo seleccionado está vacío o corrupto.";
+
+
+            if (file.Length > 5242880)
+            {
+                return "La imagen seleccionada no puede superar los 5mb.";
+            }
 
             var idString = id?.ToString();
             if (string.IsNullOrWhiteSpace(idString))

@@ -1,8 +1,9 @@
-using LinkUpPro.Application;
-using LinkUpPro.Application.Mappings;
+using LinkUpPro.Application.Mappings.EntityToDto;
+using LinkUpPro.Application.Validators.User;
 using LinkUpPro.Infrastructure.Identity;
 using LinkUpPro.Infrastructure.Persistence;
 using LinkUpPro.Shared;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,13 +12,15 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSharedLayer(builder.Configuration);
 builder.Services.AddInfrastructureIdentity(builder.Configuration);
 builder.Services.AddInfrastructurePersistence(builder.Configuration);
-builder.Services.AddApplicationLayer();
 
 // Registrar AutoMapper escaneando todos los Profiles del ensamblado de Application
 builder.Services.AddAutoMapper(cfg =>
 {
-    cfg.AddMaps(typeof(FriendRequestProfile).Assembly);
+    cfg.AddMaps(typeof(AccountProfile).Assembly);
 });
+
+// Registrar validadores de FluentValidation
+builder.Services.AddValidatorsFromAssemblyContaining<UpdateUserValidator>();
 
 var app = builder.Build();
 
