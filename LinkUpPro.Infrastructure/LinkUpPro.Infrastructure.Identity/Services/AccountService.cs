@@ -1,5 +1,6 @@
 using System.Text;
 using System.Transactions;
+using Azure.Core;
 using FluentValidation;
 using LinkUpPro.Application.DTOs.Email;
 using LinkUpPro.Application.DTOs.User;
@@ -18,13 +19,14 @@ namespace LinkUpPro.Infrastructure.Identity.Services
         private readonly IUserRepository _userRepository;
         private readonly IValidator<RegisterUserDto> _createValidator;
         private readonly IValidator<LoginDto> _loginValidator;
+        private readonly IValidator<ResetPasswordRequestDto> _resetPasswordValidator;
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IEmailService _emailService;
         private readonly IMemoryCache _cache;
 
-        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache)
+        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache, IValidator<ResetPasswordRequestDto> resetPasswordValidator)
         {
             _userRepository = userRepository;
             _createValidator = createValidator;
@@ -34,6 +36,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             _signInManager = signInManager;
             _loginValidator = loginValidator;
             _cache = cache;
+            _resetPasswordValidator = resetPasswordValidator;
         }
         public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin)
         {
@@ -280,11 +283,72 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             return response;
         }
 
-          public async Task SignOutAsync()
+        public async Task SignOutAsync()
         {
             await _signInManager.SignOutAsync();
         }
 
+        public async Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto dto)
+        {
+           UserResponseDto response = new() {HasError = false};
+           var appUser = await _userManager.FindByNameAsync(dto.UserName);
+           if(appUser is null)
+            {
+                response.HasError = false; // aunque hubo error, es para no revelar existencia
+                response.Error = "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un correo para restablecer su contraseña";
+                return response;
+            }
+
+            var uri = await GetResetPasswordUri(appUser, dto.Origin);
+
+            await _emailService.SendAsync(new EmailRequestDto()
+                {
+                    ToEmail = appUser.Email!,
+                    Subject = "Restablecer Contraseña - LinkUpPro",
+                    Body = $"Hola, {appUser.UserName}, has solicitado un nuevo enlace para restablecer tu contraseña. Por favor confirma tu cuenta visitando esta URL: {uri}"
+                });
+
+            response.Message = "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un correo para restablecer su contraseña";
+            return response;
+        }
+        
+        public async Task<UserResponseDto> ResetPasswordAsync(ResetPasswordRequestDto dto)
+        {
+            UserResponseDto response = new() {HasError = false};
+             var validationResult = await _resetPasswordValidator.ValidateAsync(dto);
+            if (!validationResult.IsValid)
+            {
+                response.HasError = true;
+                response.Error = validationResult.Errors.FirstOrDefault()?.ErrorMessage ?? "Datos de formulario inválidos.";
+                return response;
+            }
+
+            var appUser = await _userManager.FindByIdAsync(dto.Id);
+            if(appUser is null)
+            {
+                response.HasError = true;
+                response.Error = "El usuario no existe";
+                return response;
+            }
+
+            var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(dto.Token));
+            var result = await _userManager.ResetPasswordAsync(appUser, token, dto.Password);
+
+            if (!result.Succeeded)
+            {
+                response.HasError = true;
+                response.Error = $"Un error ha ocurrido mientras se restablecia su contraseña, haga el proceso de nuevo.";
+                return response;
+            }
+
+            await _userManager.UpdateSecurityStampAsync(appUser);
+            await _userManager.ResetAccessFailedCountAsync(appUser);
+            await _userManager.SetLockoutEndDateAsync(appUser, null);
+
+            response.Message = "Su cuenta fue restablecida correctamente, ya puede iniciar sesión";
+            return response;
+        }
+            
         #region Private methods
 
         // url necesaria para la activación
@@ -313,9 +377,6 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             return resetUri;
         }
-
-      
-
         #endregion
     }
 
