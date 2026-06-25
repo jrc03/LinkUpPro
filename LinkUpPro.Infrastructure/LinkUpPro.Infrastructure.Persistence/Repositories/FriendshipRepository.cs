@@ -77,6 +77,13 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                     (f.User1Id == userId2 && f.User2Id == userId1));
         }
 
+        public async Task<User?> GetUserByIdAsync(string id)
+        {
+            return await _context.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == id);
+        }
+
         public async Task<IReadOnlyList<Friendship>> GetMutualFriendsAsync(string currentUserId, string targetUserId)
         {
             // IDs de amigos míos reales (Usuario Actual Logueado)
