@@ -11,6 +11,9 @@ namespace LinkUpPro.Application.Mappings.EntityToDto
             CreateMap<RegisterUserDto, User>();
 
             CreateMap<User, LoginResponseDto>();
+
+            CreateMap<User, UpdateUserDto>()
+                .ReverseMap();
         }
     }
 }

@@ -1,8 +1,6 @@
-using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using System.Transactions;
 using AutoMapper;
-using Azure.Core;
 using FluentValidation;
 using LinkUpPro.Application.DTOs.Email;
 using LinkUpPro.Application.DTOs.User;
@@ -22,6 +20,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
         private readonly IValidator<RegisterUserDto> _createValidator;
         private readonly IValidator<LoginDto> _loginValidator;
         private readonly IValidator<ResetPasswordRequestDto> _resetPasswordValidator;
+        private readonly IValidator<UpdateUserDto> _updateValidator;
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
         private readonly IUnitOfWork _unitOfWork;
@@ -29,7 +28,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
         private readonly IMemoryCache _cache;
         private readonly IMapper _mapper;
 
-        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache, IValidator<ResetPasswordRequestDto> resetPasswordValidator, IMapper mapper)
+        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache, IValidator<ResetPasswordRequestDto> resetPasswordValidator, IMapper mapper, IValidator<UpdateUserDto> updateValidator)
         {
             _userRepository = userRepository;
             _createValidator = createValidator;
@@ -41,6 +40,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             _cache = cache;
             _resetPasswordValidator = resetPasswordValidator;
             _mapper = mapper;
+            _updateValidator = updateValidator;
         }
         public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin)
         {
@@ -375,8 +375,83 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             return dto;
         }
-        #region Private methods
+        
+          public async Task<UserResponseDto> EditUser(UpdateUserDto dto)
+        {
+            UserResponseDto response = new() {HasError = false};
 
+            var validationResult = await _updateValidator.ValidateAsync(dto);
+            if (!validationResult.IsValid)
+            {
+                response.HasError = true;
+                response.Error = validationResult.Errors.FirstOrDefault()?.ErrorMessage ?? "Datos de formulario inválidos.";
+                return response;
+            }
+
+            var appUser = await _userManager.FindByIdAsync(dto.Id);
+            if (appUser == null)
+            {
+                response.HasError = true;
+                response.Error = "Hubo un error inesperado";
+                return response;
+            }
+
+            var user = await _userRepository.GetById(dto.Id);
+            if (user == null)
+            {
+                response.HasError = true;
+                response.Error = "Hubo un error inesperado";
+                return response;
+            }
+
+
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+            try
+            {
+                user.Name = dto.Name.Trim();
+                user.LastName = dto.LastName.Trim();
+                user.Phone = dto.Phone.Trim();
+                user.ProfilePhoto = string.IsNullOrEmpty(dto.ProfilePhoto) ? user.ProfilePhoto : dto.ProfilePhoto;
+                user.UpdatedAt = DateTime.UtcNow;
+
+                await _userRepository.UpdateAsync(dto.Id, user);
+                await _unitOfWork.CompleteAsync();
+
+                // password, solo si el usuario pidio cambiarla
+                var passwordChanged = !string.IsNullOrWhiteSpace(dto.NewPassword);
+                if (passwordChanged)
+                {
+                    var resultPassword = await _userManager.ChangePasswordAsync(appUser, dto.CurrentPassword ?? "", dto.NewPassword ?? "");
+                    if (!resultPassword.Succeeded)
+                    {
+                        response.HasError = true;
+                        response.Error = "La contraseña actual es incorrecta."; // en el validator se cubre lo demás
+                        return response;
+                    }
+
+                    // invalida sesiones existentes
+                    await _userManager.UpdateSecurityStampAsync(appUser);
+                }
+
+                scope.Complete();
+
+                if (passwordChanged)
+                    await _signInManager.SignOutAsync();
+
+                response.HasError = false;
+                response.Message = passwordChanged
+                    ? "Su perfil y contraseña fueron actualizados correctamente. Inicie sesión nuevamente."
+                    : "Su perfil fue actualizado correctamente.";
+                return response;
+            }
+            catch
+            {
+                response.HasError = true;
+                response.Error = "Ha ocurrido un error al intentar modificar sus datos";
+                return response;
+            }
+        }
+        #region Private methods
         // url necesaria para la activación
         private async Task<string> GetVerificationEmailUri(AppUser user, string origin)
         {
@@ -403,6 +478,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             return resetUri;
         }
+
 
 
         #endregion

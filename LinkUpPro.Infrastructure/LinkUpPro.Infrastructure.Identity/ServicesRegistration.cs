@@ -1,9 +1,11 @@
 using System.Globalization;
+using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Identity.Context;
 using LinkUpPro.Infrastructure.Identity.Entities;
 using LinkUpPro.Infrastructure.Identity.Seeds;
+using LinkUpPro.Infrastructure.Identity.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -109,6 +111,8 @@ namespace LinkUpPro.Infrastructure.Identity
             });
 
             #endregion
+        
+            services.AddScoped<IAccountService, AccountService>(); 
         }
 
         public static async Task RunIdentitySeedAsync(this IServiceProvider service)

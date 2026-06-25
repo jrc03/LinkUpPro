@@ -5,7 +5,7 @@ namespace LinkUpPro.Shared.Services
 {
     public class FileManager : IFileManager
     {
-        private static readonly string[] _allowedExtensions = { ".jpg", ".jpeg", ".png" };
+        private static readonly string[] _allowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
         public string? Upload<TKey>(IFormFile? file, TKey id, string folderName, bool isEditMode = false, string? imagePath = "")
         {
