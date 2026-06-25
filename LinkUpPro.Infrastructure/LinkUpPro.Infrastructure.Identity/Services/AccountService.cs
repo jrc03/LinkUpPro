@@ -1,6 +1,5 @@
 using System.Text;
 using System.Transactions;
-using Azure.Identity;
 using FluentValidation;
 using LinkUpPro.Application.DTOs.Email;
 using LinkUpPro.Application.DTOs.User;
@@ -189,6 +188,9 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             try
             {
+                // invalidación de tokens anteriores
+                await _userManager.UpdateSecurityStampAsync(appUser);
+
                 string token = await _userManager.GenerateEmailConfirmationTokenAsync(appUser);
                 string verificationUri = await GetVerificationEmailUri(appUser, origin);
 
@@ -278,6 +280,10 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             return response;
         }
 
+          public async Task SignOutAsync()
+        {
+            await _signInManager.SignOutAsync();
+        }
 
         #region Private methods
 
@@ -307,6 +313,8 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             return resetUri;
         }
+
+      
 
         #endregion
     }

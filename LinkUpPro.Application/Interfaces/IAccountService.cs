@@ -8,7 +8,8 @@ namespace LinkUpPro.Application.Interfaces
         Task<string> ConfirmAccountAsync(string userId, string token);
         Task<string> ResendActivationEmailAsync(string userName, string origin);
         Task<LoginResponseDto> AuthenticateAsync(LoginDto dto);
-        
+        Task SignOutAsync();
+
         // Task<UserResponseDto> ResetPasswordAsync(ResetPasswordRequestDto request);
         // Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto request);
         // Task<EditResponseDto> EditUser(SaveUserDto dto, string origin);
