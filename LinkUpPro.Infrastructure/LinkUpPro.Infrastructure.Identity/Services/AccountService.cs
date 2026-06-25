@@ -370,7 +370,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 Name = user.Name,
                 LastName = user.LastName,
                 Phone = user.Phone,
-                ProfileImage = user.ProfilePhoto
+                ProfilePhoto = user.ProfilePhoto
             };
 
             return dto;

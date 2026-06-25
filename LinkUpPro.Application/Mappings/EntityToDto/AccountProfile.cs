@@ -8,8 +8,7 @@ namespace LinkUpPro.Application.Mappings.EntityToDto
     {
         public AccountProfile()
         {
-            CreateMap<RegisterUserDto, User>()
-                .ForMember(dest => dest.ProfilePhoto, opt => opt.MapFrom(src => src.ProfileImage));
+            CreateMap<RegisterUserDto, User>();
 
             CreateMap<User, LoginResponseDto>();
         }

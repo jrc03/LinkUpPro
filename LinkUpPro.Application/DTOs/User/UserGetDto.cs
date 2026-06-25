@@ -8,6 +8,6 @@ namespace LinkUpPro.Application.DTOs.User
         public string Name { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
         public string Phone { get; set; } = string.Empty;
-        public string ProfileImage { get; set; } = string.Empty;  
+        public string ProfilePhoto { get; set; } = string.Empty;  
     }
 }

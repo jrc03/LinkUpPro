@@ -14,6 +14,6 @@ namespace LinkUpPro.Application.DTOs.User
         public required string Name { get; set; }
         public required string LastName { get; set; }
         public required string Phone { get; set; }
-        public required string ProfileImage { get; set; }    
+        public required string ProfilePhoto { get; set; }    
     }
 }
