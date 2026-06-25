@@ -7,7 +7,11 @@ namespace LinkUpPro.Domain.Interfaces
         Task<bool> AreFriendsActiveAsync(string userId1, string userId2);
         Task<IReadOnlyList<Friendship>> GetActiveFriendsAsync(string userId);
         Task<IReadOnlyList<Friendship>> GetMutualFriendsAsync(string currentUserId, string targetUserId);
-        Task<IReadOnlyList<Friendship>> GetAvailableUsersAsync(string userId);
         Task<Friendship?> GetByUsersAsync(string userId1, string userId2);
+
+        // Retorna los USUARIOS (no amistades) disponibles para enviar solicitud
+        // Un usuario es "disponible" si: está activo, no es el propio usuario,
+        // no tiene amistad activa con él, y no hay solicitud pendiente entre ellos
+        Task<IReadOnlyList<User>> GetAvailableUsersAsync(string currentUserId);
     }
 }
