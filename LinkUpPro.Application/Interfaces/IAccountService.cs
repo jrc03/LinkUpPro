@@ -11,9 +11,10 @@ namespace LinkUpPro.Application.Interfaces
         Task SignOutAsync();
         Task<UserResponseDto> ResetPasswordAsync(ResetPasswordRequestDto dto);
         Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto dto);
+        Task<UserGetDto?> GetByUserNameAsync(string userName);
+
         // Task<EditResponseDto> EditUser(SaveUserDto dto, string origin);
         // Task<List<UserDto>> GetAllUser(bool? isActive = true);
-        // Task<UserDto?> GetByUserName(string userName);
         // Task<UserDto?> GetUserByEmail(string email);
         // Task<UserResponseDto> DeleteAsync(string id);
     }

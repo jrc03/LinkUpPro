@@ -1,3 +1,4 @@
+using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using System.Transactions;
 using AutoMapper;
@@ -287,9 +288,9 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
         public async Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto dto)
         {
-           UserResponseDto response = new() {HasError = false};
-           var appUser = await _userManager.FindByNameAsync(dto.UserName);
-           if(appUser is null)
+            UserResponseDto response = new() { HasError = false };
+            var appUser = await _userManager.FindByNameAsync(dto.UserName);
+            if (appUser is null)
             {
                 response.HasError = false; // aunque hubo error, es para no revelar existencia
                 response.Error = "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un correo para restablecer su contraseña";
@@ -299,20 +300,20 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             var uri = await GetResetPasswordUri(appUser, dto.Origin);
 
             await _emailService.SendAsync(new EmailRequestDto()
-                {
-                    ToEmail = appUser.Email!,
-                    Subject = "Restablecer Contraseña - LinkUpPro",
-                    Body = $"Hola, {appUser.UserName}, has solicitado un nuevo enlace para restablecer tu contraseña. Por favor confirma tu cuenta visitando esta URL: {uri}"
-                });
+            {
+                ToEmail = appUser.Email!,
+                Subject = "Restablecer Contraseña - LinkUpPro",
+                Body = $"Hola, {appUser.UserName}, has solicitado un nuevo enlace para restablecer tu contraseña. Por favor confirma tu cuenta visitando esta URL: {uri}"
+            });
 
             response.Message = "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un correo para restablecer su contraseña";
             return response;
         }
-        
+
         public async Task<UserResponseDto> ResetPasswordAsync(ResetPasswordRequestDto dto)
         {
-            UserResponseDto response = new() {HasError = false};
-             var validationResult = await _resetPasswordValidator.ValidateAsync(dto);
+            UserResponseDto response = new() { HasError = false };
+            var validationResult = await _resetPasswordValidator.ValidateAsync(dto);
             if (!validationResult.IsValid)
             {
                 response.HasError = true;
@@ -321,7 +322,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             }
 
             var appUser = await _userManager.FindByIdAsync(dto.Id);
-            if(appUser is null)
+            if (appUser is null)
             {
                 response.HasError = true;
                 response.Error = "El usuario no existe";
@@ -345,7 +346,35 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             response.Message = "Su cuenta fue restablecida correctamente, ya puede iniciar sesión";
             return response;
         }
+
+        public async Task<UserGetDto?> GetByUserNameAsync(string userName)
+        {
+            if (string.IsNullOrWhiteSpace(userName))
+                return null;
             
+            // solo para que no grite
+            var appUser = await _userManager.FindByNameAsync(userName);
+
+            if (appUser is null)
+                return null;
+
+            var user = await _userRepository.GetById(appUser.Id);
+            if (user is null)
+                return null;
+
+            UserGetDto dto = new()
+            {
+                Id = appUser.Id,
+                Email = appUser.Email ?? "",
+                UserName = appUser.UserName ?? "",
+                Name = user.Name,
+                LastName = user.LastName,
+                Phone = user.Phone,
+                ProfileImage = user.ProfilePhoto
+            };
+
+            return dto;
+        }
         #region Private methods
 
         // url necesaria para la activación
@@ -374,6 +403,8 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             return resetUri;
         }
+
+
         #endregion
     }
 
