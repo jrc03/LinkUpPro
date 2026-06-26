@@ -5,7 +5,6 @@ using LinkUpPro.Infrastructure.Identity;
 using LinkUpPro.Infrastructure.Persistence;
 using LinkUpPro.Shared;
 using FluentValidation;
-using LinkUpPro.Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,7 +47,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=Login}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 
