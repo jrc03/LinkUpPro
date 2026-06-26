@@ -115,6 +115,11 @@ namespace LinkUpPro.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("PairKey")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("ReceiverId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -136,7 +141,7 @@ namespace LinkUpPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ReceiverId");
 
-                    b.HasIndex("SenderId", "ReceiverId")
+                    b.HasIndex("PairKey")
                         .IsUnique()
                         .HasFilter("[Status] = 1");
 

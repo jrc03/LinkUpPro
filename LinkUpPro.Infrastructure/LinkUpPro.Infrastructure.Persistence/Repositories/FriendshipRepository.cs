@@ -29,23 +29,40 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                .Where(f =>
                    (f.User1Id == userId || f.User2Id == userId) &&
                    f.Status == FriendshipStatus.Active)
+               .OrderBy(f => f.User1Id == userId ? f.User2!.Name : f.User1!.Name)
+               .ThenBy(f => f.User1Id == userId ? f.User2!.LastName : f.User1!.LastName)
                .AsNoTracking()
                .ToListAsync();
         }
 
-        public async Task<IReadOnlyList<Friendship>> GetAvailableUsersAsync(string userId)
+        public async Task<IReadOnlyList<User>> GetAvailableUsersAsync(string currentUserId)
         {
-            // Retorna amistades donde el usuario NO participa (para derivar usuarios disponibles)
-            // La lógica completa de "usuarios disponibles" se construirá en el servicio y el controlador
+            // Paso 1: IDs de mis amigos activos (en cualquier posición de la relación)
             var friendIds = await _context.Friendships
                 .Where(f =>
-                    (f.User1Id == userId || f.User2Id == userId) &&
+                    (f.User1Id == currentUserId || f.User2Id == currentUserId) &&
                     f.Status == FriendshipStatus.Active)
-                .Select(f => f.User1Id == userId ? f.User2Id : f.User1Id)
+                .Select(f => f.User1Id == currentUserId ? f.User2Id : f.User1Id)
                 .ToListAsync();
 
-            return await _context.Friendships
-                .Where(f => !friendIds.Contains(f.User1Id) && !friendIds.Contains(f.User2Id))
+            // Paso 2: IDs con solicitudes pendientes (en CUALQUIER dirección)
+            var pendingIds = await _context.FriendRequests
+                .Where(r =>
+                    (r.SenderId == currentUserId || r.ReceiverId == currentUserId) &&
+                    r.Status == FriendRequestStatus.Pending)
+                .Select(r => r.SenderId == currentUserId ? r.ReceiverId : r.SenderId)
+                .ToListAsync();
+
+            // Paso 3: Todos los usuarios que NO son yo, NO son amigos activos,
+            // y NO tienen solicitud pendiente conmigo
+            return await _context.Users
+                .Where(u =>
+                    u.Id != currentUserId &&
+                    !friendIds.Contains(u.Id) &&
+                    !pendingIds.Contains(u.Id))
+                .OrderBy(u => u.Name)
+                .ThenBy(u => u.LastName)
+                .ThenBy(u => u.UserName)
                 .AsNoTracking()
                 .ToListAsync();
         }
@@ -79,6 +96,66 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                      (f.User2Id == targetUserId && myFriendIds.Contains(f.User1Id) && f.User1Id != currentUserId)))
                 .AsNoTracking()
                 .ToListAsync();
+        }
+
+        public async Task<Dictionary<string, int>> GetMutualFriendsCountMapAsync(string userId, IEnumerable<string> friendIds)
+        {
+            var fIds = friendIds.ToList();
+            if (!fIds.Any())
+                return new Dictionary<string, int>();
+
+            var internalFriendships = await _context.Friendships
+                .Where(f => f.Status == FriendshipStatus.Active &&
+                            fIds.Contains(f.User1Id) &&
+                            fIds.Contains(f.User2Id))
+                .Select(f => new { f.User1Id, f.User2Id })
+                .ToListAsync();
+
+            var map = fIds.ToDictionary(id => id, id => 0);
+
+            foreach (var f in internalFriendships)
+            {
+                if (map.ContainsKey(f.User1Id))
+                    map[f.User1Id]++;
+                if (map.ContainsKey(f.User2Id))
+                    map[f.User2Id]++;
+            }
+
+            return map;
+        }
+
+        public async Task<Dictionary<string, int>> GetMutualFriendsCountMapForAvailableUsersAsync(string userId, IEnumerable<string> availableUserIds)
+        {
+            var availIds = availableUserIds.ToList();
+            if (!availIds.Any())
+                return new Dictionary<string, int>();
+
+            var myFriendIds = await _context.Friendships
+                .Where(f => (f.User1Id == userId || f.User2Id == userId) && f.Status == FriendshipStatus.Active)
+                .Select(f => f.User1Id == userId ? f.User2Id : f.User1Id)
+                .ToListAsync();
+
+            if (!myFriendIds.Any())
+                return availIds.ToDictionary(id => id, id => 0);
+
+            var mutualFriendships = await _context.Friendships
+                .Where(f => f.Status == FriendshipStatus.Active &&
+                            ((myFriendIds.Contains(f.User1Id) && availIds.Contains(f.User2Id)) ||
+                             (myFriendIds.Contains(f.User2Id) && availIds.Contains(f.User1Id))))
+                .Select(f => new { f.User1Id, f.User2Id })
+                .ToListAsync();
+
+            var map = availIds.ToDictionary(id => id, id => 0);
+
+            foreach (var f in mutualFriendships)
+            {
+                if (map.ContainsKey(f.User1Id))
+                    map[f.User1Id]++;
+                else if (map.ContainsKey(f.User2Id))
+                    map[f.User2Id]++;
+            }
+
+            return map;
         }
     }
 }

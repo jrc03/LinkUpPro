@@ -13,6 +13,8 @@ namespace LinkUpPro.Application.Interfaces
         Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto dto);
         Task<UserGetDto?> GetByUserNameAsync(string userName);
         Task<UserResponseDto> EditUser(UpdateUserDto dto);
+        Task<bool> IsAccountActiveAsync(string userId);
+        Task<List<string>> GetActiveUserIdsAsync(IEnumerable<string> userIds);
 
 
         // Task<List<UserDto>> GetAllUser(bool? isActive = true);

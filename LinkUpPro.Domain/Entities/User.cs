@@ -4,6 +4,7 @@ namespace LinkUpPro.Domain.Entities
     {
         public string Name { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
+        public string UserName { get; set; } = string.Empty;  // identificador único de login
         public string Phone { get; set; } = string.Empty;
         public string ProfilePhoto { get; set; } = string.Empty;
         public DateTime? UpdatedAt { get; set; }
