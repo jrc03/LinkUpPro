@@ -50,7 +50,7 @@ namespace LinkUpPro.Web.Controllers
             if (!ModelState.IsValid)
             {
                 vm.Password = "";
-                return View(vm);
+                return View("Index", vm);
             }
 
 
