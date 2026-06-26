@@ -1,0 +1,161 @@
+@model RegisterUserViewModel
+
+<div class="container w-100" style="max-width: 520px;">
+    <div class="card bg-secondary bg-opacity-10 border-secondary border-opacity-25 rounded-4 shadow-lg p-4 p-sm-5">
+
+        <div class="text-center mb-4">
+            <h2 class="fw-bold text-info tracking-tight mb-1">Crear cuenta</h2>
+            <p class="text-muted small">Completa los datos para registrarte</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="alert alert-success" role="alert">@Model.SuccessMessage</div>
+        }
+
+        <form asp-action="Register" asp-controller="Login" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Name" class="form-label text-uppercase text-muted fw-semibold small tracking-wider mb-2">Nombre</label>
+                    <input asp-for="Name" class="form-control border-secondary border-opacity-50 rounded-3 py-2 px-3" />
+                    <span asp-validation-for="Name" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="LastName" class="form-label text-uppercase text-muted fw-semibold small tracking-wider mb-2">Apellido</label>
+                    <input asp-for="LastName" class="form-control border-secondary border-opacity-50 rounded-3 py-2 px-3" />
+                    <span asp-validation-for="LastName" class="text-danger small mt-1 d-block"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label text-uppercase text-muted fw-semibold small tracking-wider mb-2">Teléfono</label>
+                <input asp-for="Phone" class="form-control border-secondary border-opacity-50 rounded-3 py-2 px-3" placeholder="809-555-1234" />
+                <span asp-validation-for="Phone" class="text-danger small mt-1 d-block"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label text-uppercase text-muted fw-semibold small tracking-wider mb-2">Correo electrónico</label>
+                <input asp-for="Email" class="form-control border-secondary border-opacity-50 rounded-3 py-2 px-3" autocomplete="email" />
+                <span asp-validation-for="Email" class="text-danger small mt-1 d-block"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ProfilePhoto" class="form-label text-uppercase text-muted fw-semibold small tracking-wider mb-2">Foto de perfil</label>
+                <input asp-for="ProfilePhoto" class="form-control border-secondary border-opacity-50 rounded-3 py-2 px-3" accept="image/*" />
+                <span asp-validation-for="ProfilePhoto" class="text-danger small mt-1 d-block"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="UserName" class="form-label text-uppercase text-muted fw-semibold small tracking-wider mb-2">Nombre de usuario</label>
+                <input asp-for="UserName" class="form-control border-secondary border-opacity-50 rounded-3 py-2 px-3" autocomplete="username" />
+                <span asp-validation-for="UserName" class="text-danger small mt-1 d-block"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label text-uppercase text-muted fw-semibold small tracking-wider mb-2">Contraseña</label>
+                <div class="position-relative">
+                    <input asp-for="Password" class="form-control border-secondary border-opacity-50 rounded-3 py-2 px-3" autocomplete="new-password" />
+                    <i class="bi bi-eye-slash position-absolute top-50 end-0 translate-middle-y me-3 toggle-password" data-target="Password" style="cursor: pointer;"></i>
+                </div>
+                <span asp-validation-for="Password" class="text-danger small mt-1 d-block"></span>
+                <div id="passwordStrength" class="mt-2 d-none">
+                    <div class="progress" style="height: 6px;">
+                        <div id="strengthBar" class="progress-bar" role="progressbar" style="width: 0%;"></div>
+                    </div>
+                    <small id="strengthText" class="mt-1 d-block"></small>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="ConfirmPassword" class="form-label text-uppercase text-muted fw-semibold small tracking-wider mb-2">Confirmar contraseña</label>
+                <div class="position-relative">
+                    <input asp-for="ConfirmPassword" class="form-control border-secondary border-opacity-50 rounded-3 py-2 px-3" autocomplete="new-password" />
+                    <i class="bi bi-eye-slash position-absolute top-50 end-0 translate-middle-y me-3 toggle-password" data-target="ConfirmPassword" style="cursor: pointer;"></i>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="text-danger small mt-1 d-block"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a asp-controller="Login" asp-action="Index" class="btn btn-outline-secondary w-50 py-3 fw-semibold rounded-3">
+                    Volver atrás
+                </a>
+                <button type="submit" class="btn btn-info w-50 py-3 fw-bold text-white rounded-3 shadow-sm">
+                    Registrarse
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.toggle-password').forEach(function (toggle) {
+                toggle.addEventListener('click', function () {
+                    const targetId = this.getAttribute('data-target');
+                    const input = document.getElementById(targetId);
+                    if (input) {
+                        const isHidden = input.type === 'password';
+                        input.type = isHidden ? 'text' : 'password';
+                        input.readOnly = isHidden;
+                        this.classList.toggle('bi-eye');
+                        this.classList.toggle('bi-eye-slash');
+                    }
+                });
+            });
+
+            const passwordInput = document.getElementById('Password');
+            const strengthContainer = document.getElementById('passwordStrength');
+            const strengthBar = document.getElementById('strengthBar');
+            const strengthText = document.getElementById('strengthText');
+
+            if (passwordInput) {
+                passwordInput.addEventListener('input', function () {
+                    const val = this.value;
+                    if (val.length === 0) {
+                        strengthContainer.classList.add('d-none');
+                        return;
+                    }
+                    strengthContainer.classList.remove('d-none');
+
+                    let score = 0;
+                    if (val.length >= 8) score++;
+                    if (/[A-Z]/.test(val)) score++;
+                    if (/[a-z]/.test(val)) score++;
+                    if (/[0-9]/.test(val)) score++;
+                    if (/[^a-zA-Z0-9]/.test(val)) score++;
+
+                    let level, color, width;
+                    if (score <= 2) {
+                        level = 'Débil';
+                        color = '#dc3545';
+                        width = '33%';
+                    } else if (score <= 4) {
+                        level = 'Media';
+                        color = '#ffc107';
+                        width = '66%';
+                    } else {
+                        level = 'Fuerte';
+                        color = '#198754';
+                        width = '100%';
+                    }
+
+                    strengthBar.style.width = width;
+                    strengthBar.style.backgroundColor = color;
+                    strengthText.textContent = level;
+                    strengthText.style.color = color;
+                });
+            }
+        });
+    </script>
+}

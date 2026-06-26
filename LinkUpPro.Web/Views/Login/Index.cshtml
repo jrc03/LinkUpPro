@@ -10,10 +10,15 @@
             <p class="text-muted small">Tu Red Social Preferida</p>
         </div>
 
+        @if (TempData["Success"] is string successMsg)
+        {
+            <div class="alert alert-success" role="alert">@successMsg</div>
+        }
+
         <form asp-action="Login" asp-controller="Login" method="post">
             @Html.AntiForgeryToken()
 
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger role=" alert""></div>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
             <div class="mb-4">
                 <label asp-for="UserName"

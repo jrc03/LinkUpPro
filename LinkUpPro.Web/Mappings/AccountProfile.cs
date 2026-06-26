@@ -10,6 +10,10 @@ namespace LinkUpPro.Web.Mappings
         {
             CreateMap<LoginDto, LoginViewModel>()
                 .ReverseMap();
+
+            CreateMap<RegisterUserViewModel, RegisterUserDto>()
+                .ForMember(dest => dest.ProfilePhoto, opt => opt.Ignore())
+                .ForMember(dest => dest.Id, opt => opt.Ignore());
         }
     }
 }

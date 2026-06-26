@@ -30,10 +30,6 @@ namespace LinkUpPro.Application.Validators.User
                 .NotEmpty().WithMessage("El correo electrónico es requerido.")
                 .EmailAddress().WithMessage("El correo electrónico debe tener un formato válido.");
 
-            RuleFor(x => x.ProfilePhoto)
-                .NotEmpty().WithMessage("Debe ingresar una foto de perfil.")
-                .Must(x => !string.IsNullOrWhiteSpace(x)).WithMessage("Debe ingresar una foto de perfil.");
-
             RuleFor(x => x.Password)
                 .NotEmpty().WithMessage("La contraseña es requerida.")
                 .MinimumLength(8).WithMessage("La contraseña debe tener al menos 8 caracteres.")
