@@ -167,6 +167,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
                 if (result.Succeeded)
                 {
+                    await _userManager.UpdateSecurityStampAsync(user);
                     return "Su cuenta fue activada correctamente. Ya puede iniciar sesión.";
                 }
                 return "El enlace de activación no es válido o ya fue utilizado";
