@@ -2,7 +2,8 @@
 
 @{
     ViewData["Title"] = "Confirmar Acción";
-
+    Layout = "_LayoutAuthenticated";
+}
     // Mapear los nombres de acción a las rutas de POST correspondientes
     string postAction = Model.Action switch
     {

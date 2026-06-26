@@ -398,6 +398,17 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 .ToListAsync();
         }
         
+        public async Task<Dictionary<string, string>> GetUsernamesAsync(IEnumerable<string> userIds)
+        {
+            if (userIds == null || !userIds.Any())
+                return new Dictionary<string, string>();
+
+            var ids = userIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
+            return await _userManager.Users
+                .Where(u => ids.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.UserName ?? "");
+        }
+
         public async Task<UserResponseDto> EditUser(UpdateUserDto dto)
         {
             UserResponseDto response = new() {HasError = false};

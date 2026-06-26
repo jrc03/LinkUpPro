@@ -139,11 +139,13 @@ namespace LinkUpPro.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ReceiverId");
-
                     b.HasIndex("PairKey")
                         .IsUnique()
                         .HasFilter("[Status] = 1");
+
+                    b.HasIndex("ReceiverId");
+
+                    b.HasIndex("SenderId");
 
                     b.ToTable("FriendRequests", (string)null);
                 });
