@@ -1,0 +1,145 @@
+@model LinkUpPro.Web.ViewModels.FriendRequest.FriendRequestIndexViewModel
+
+@{
+    ViewData["Title"] = "Solicitudes de Amistad";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary">Solicitudes de Amistad</h2>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-person-plus"></i> Enviar Nueva Solicitud
+        </a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @Model.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <nav>
+        <div class="nav nav-tabs" id="nav-tab" role="tablist">
+            <button class="nav-link active" id="nav-received-tab" data-bs-toggle="tab" data-bs-target="#nav-received" type="button" role="tab" aria-controls="nav-received" aria-selected="true">
+                Recibidas <span class="badge bg-primary">@Model.PendingCount</span>
+            </button>
+            <button class="nav-link" id="nav-history-tab" data-bs-toggle="tab" data-bs-target="#nav-history" type="button" role="tab" aria-controls="nav-history" aria-selected="false">
+                Historial Enviadas
+            </button>
+        </div>
+    </nav>
+
+    <div class="tab-content mt-3" id="nav-tabContent">
+        <!-- Pestaña Solicitudes Recibidas (Pendientes) -->
+        <div class="tab-pane fade show active" id="nav-received" role="tabpanel" aria-labelledby="nav-received-tab">
+            <div class="card border-light shadow-sm">
+                <div class="card-body">
+                    @if (!Model.PendingReceived.Any())
+                    {
+                        <div class="text-muted p-3 text-center">
+                            No tiene solicitudes de amistad pendientes de responder.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var request in Model.PendingReceived)
+                            {
+                                <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                    <div class="d-flex align-items-center">
+                                        <img src="@(string.IsNullOrEmpty(request.SenderPhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(request.SenderName)}&background=0d6efd&color=fff" : request.SenderPhoto)" 
+                                             class="rounded-circle border me-3" 
+                                             style="width: 50px; height: 50px; object-fit: cover;" 
+                                             alt="Foto de @request.SenderName" />
+                                        <div>
+                                            <h6 class="mb-0 text-dark">@request.SenderName</h6>
+                                            <small class="text-muted d-block">@@@request.SenderUserName</small>
+                                            <a asp-controller="Friendship" asp-action="MutualFriends" asp-route-friendId="@request.SenderId" class="text-decoration-none small text-primary d-block mb-1">
+                                                @request.MutualFriendsCount amigo(s) en común
+                                            </a>
+                                            <div class="text-muted" style="font-size: 0.8rem;">
+                                                Recibida: @request.CreatedAt.ToLocalTime().ToString("g")
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <a asp-action="Accept" asp-route-id="@request.Id" class="btn btn-sm btn-primary me-2">Aceptar</a>
+                                        <a asp-action="Reject" asp-route-id="@request.Id" class="btn btn-sm btn-outline-secondary">Rechazar</a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña Historial de Solicitudes Enviadas -->
+        <div class="tab-pane fade" id="nav-history" role="tabpanel" aria-labelledby="nav-history-tab">
+            <div class="card border-light shadow-sm">
+                <div class="card-body">
+                    @if (!Model.SentHistory.Any())
+                    {
+                        <div class="text-muted p-3 text-center">
+                            No ha enviado solicitudes de amistad.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var request in Model.SentHistory)
+                            {
+                                <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                    <div class="d-flex align-items-center">
+                                        <img src="@(string.IsNullOrEmpty(request.ReceiverPhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(request.ReceiverName)}&background=0d6efd&color=fff" : request.ReceiverPhoto)" 
+                                             class="rounded-circle border me-3" 
+                                             style="width: 50px; height: 50px; object-fit: cover;" 
+                                             alt="Foto de @request.ReceiverName" />
+                                        <div>
+                                            <h6 class="mb-0 text-dark">@request.ReceiverName</h6>
+                                            <small class="text-muted">@@@request.ReceiverUserName</small>
+                                            <div class="text-muted" style="font-size: 0.85rem;">
+                                                Enviada: @request.CreatedAt.ToLocalTime().ToString("g")
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        @if (request.Status == LinkUpPro.Domain.Enums.FriendRequestStatus.Pending)
+                                        {
+                                            <span class="badge bg-warning text-dark me-3">Pendiente</span>
+                                            <a asp-action="Cancel" asp-route-id="@request.Id" class="btn btn-sm btn-outline-danger">Cancelar</a>
+                                        }
+                                        else if (request.Status == LinkUpPro.Domain.Enums.FriendRequestStatus.Accepted)
+                                        {
+                                            <span class="badge bg-success me-3">Aceptada</span>
+                                            <a asp-action="DeleteHistory" asp-route-id="@request.Id" class="btn btn-sm btn-outline-secondary" title="Eliminar del historial">
+                                                Eliminar
+                                            </a>
+                                        }
+                                        else if (request.Status == LinkUpPro.Domain.Enums.FriendRequestStatus.Rejected)
+                                        {
+                                            <span class="badge bg-danger me-3">Rechazada</span>
+                                            <a asp-action="DeleteHistory" asp-route-id="@request.Id" class="btn btn-sm btn-outline-secondary" title="Eliminar del historial">
+                                                Eliminar
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

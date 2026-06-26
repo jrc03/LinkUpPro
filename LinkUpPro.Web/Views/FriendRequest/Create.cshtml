@@ -1,0 +1,106 @@
+@model LinkUpPro.Web.ViewModels.FriendRequest.SendFriendRequestViewModel
+
+@{
+    ViewData["Title"] = "Buscar Amigos";
+}
+
+<div class="container mt-4">
+    <div class="mb-4">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm mb-3">&larr; Volver a Solicitudes</a>
+        <h2 class="text-primary">Buscar Nuevos Amigos</h2>
+        <p class="text-muted">Busca usuarios registrados en la plataforma para enviarles una solicitud de amistad.</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @Model.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Formulario de búsqueda -->
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Create" class="row g-3">
+                <div class="col-md-9 col-sm-8">
+                    <input type="text" name="search" class="form-control" placeholder="Buscar por nombre o nombre de usuario..." value="@Model.SearchUserName" />
+                </div>
+                <div class="col-md-3 col-sm-4 d-grid">
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                </div>
+            </form>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchUserName))
+            {
+                <div class="mt-2 d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Mostrando resultados para: <strong>@Model.SearchUserName</strong></span>
+                    <a asp-action="Create" class="btn btn-link btn-sm p-0 text-decoration-none">Limpiar búsqueda</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Formulario para enviar solicitud de amistad -->
+    <form method="post" asp-action="Create">
+        <div class="card border-light shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title text-dark mb-0">Usuarios Disponibles</h5>
+            </div>
+            <div class="card-body">
+                @if (!Model.AvailableUsers.Any())
+                {
+                    <div class="text-muted p-4 text-center">
+                        @if (!string.IsNullOrWhiteSpace(Model.SearchUserName))
+                        {
+                            <span>No se encontraron usuarios que coincidan con la búsqueda.</span>
+                        }
+                        else
+                        {
+                            <span>No hay más usuarios disponibles para agregar en este momento.</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-danger small mb-3" asp-validation-summary="All"></div>
+
+                    <div class="list-group list-group-flush mb-3">
+                        @foreach (var user in Model.AvailableUsers)
+                        {
+                            <label class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3" style="cursor: pointer;">
+                                <div class="d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="radio" name="SelectedUserId" value="@user.Id" @(Model.SelectedUserId == user.Id ? "checked" : "") required />
+                                    
+                                    <img src="@(string.IsNullOrEmpty(user.ProfilePhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(user.FullName)}&background=0d6efd&color=fff" : user.ProfilePhoto)" 
+                                         class="rounded-circle border me-3" 
+                                         style="width: 50px; height: 50px; object-fit: cover;" 
+                                         alt="Foto de @user.FullName" />
+                                    <div>
+                                        <h6 class="mb-0 text-dark">@user.FullName</h6>
+                                        <small class="text-muted">@@@user.UserName</small>
+                                        <div class="text-muted" style="font-size: 0.8rem;">
+                                            @user.MutualFriendsCount amigo(s) en común
+                                        </div>
+                                    </div>
+                                </div>
+                            </label>
+                        }
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4">
+                        <a asp-action="Index" class="btn btn-outline-secondary me-2">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Enviar Solicitud de Amistad</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </form>
+</div>

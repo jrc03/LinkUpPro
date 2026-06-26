@@ -184,6 +184,31 @@ namespace LinkUpPro.Application.Services
                 .ToList();
         }
 
+        public async Task<UserSummaryDto?> GetUserSummaryAsync(string targetUserId, string currentUserId)
+        {
+            var user = await _friendshipRepository.GetUserByIdAsync(targetUserId);
+            if (user is null || !await _accountService.IsAccountActiveAsync(targetUserId))
+                return null;
+
+            var mutuals = await _friendshipRepository.GetMutualFriendsAsync(currentUserId, targetUserId);
+            var activeMutualsCount = 0;
+            if (mutuals.Any())
+            {
+                var candidateIds = mutuals.Select(f => f.User1Id != targetUserId && f.User1Id != currentUserId ? f.User1Id : f.User2Id).ToList();
+                var activeUserIds = await _accountService.GetActiveUserIdsAsync(candidateIds);
+                activeMutualsCount = activeUserIds.Count;
+            }
+
+            return new UserSummaryDto
+            {
+                Id = user.Id,
+                FullName = $"{user.Name} {user.LastName}",
+                UserName = user.UserName ?? string.Empty,
+                ProfilePhoto = user.ProfilePhoto,
+                MutualFriendsCount = activeMutualsCount
+            };
+        }
+
         public async Task<bool> ReactivateFriendshipAsync(Guid friendshipId, string currentUserId)
         {
             var friendship = await _friendshipRepository.GetById(friendshipId);

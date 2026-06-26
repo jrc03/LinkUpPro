@@ -5,7 +5,6 @@ using LinkUpPro.Infrastructure.Identity;
 using LinkUpPro.Infrastructure.Persistence;
 using LinkUpPro.Shared;
 using FluentValidation;
-using LinkUpPro.Application;
 
 var builder = WebApplication.CreateBuilder(args);
 

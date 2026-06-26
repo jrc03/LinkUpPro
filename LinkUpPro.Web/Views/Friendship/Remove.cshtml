@@ -1,0 +1,45 @@
+@model LinkUpPro.Web.ViewModels.Friendship.RemoveFriendViewModel
+
+@{
+    ViewData["Title"] = "Eliminar Amigo";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-sm-10">
+            <div class="card border-light shadow-sm">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h5 class="card-title text-danger mb-0">Eliminar Amigo</h5>
+                </div>
+                <div class="card-body py-4">
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger mb-3" role="alert">
+                            @Model.ErrorMessage
+                        </div>
+                    }
+
+                    <div class="text-center mb-4">
+                        <img src="@(string.IsNullOrEmpty(Model.Friendship.FriendPhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(Model.Friendship.FriendName)}&background=0d6efd&color=fff" : Model.Friendship.FriendPhoto)" 
+                             class="rounded-circle border mb-3" 
+                             style="width: 80px; height: 80px; object-fit: cover;" 
+                             alt="Foto de @Model.Friendship.FriendName" />
+                        
+                        <p class="fs-5 text-dark px-3">
+                            ¿Está seguro que desea eliminar de sus amigos al usuario @Model.Friendship.FriendUserName?
+                        </p>
+                        <p class="text-muted small">Esta acción terminará la amistad activa y dejará de tener acceso a sus publicaciones exclusivas.</p>
+                    </div>
+
+                    <form asp-action="Remove" asp-route-id="@Model.Friendship.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="d-flex justify-content-center mt-3">
+                            <a asp-action="Index" class="btn btn-outline-secondary me-2 px-4">Cancelar</a>
+                            <button type="submit" class="btn btn-danger px-4">Eliminar Amigo</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

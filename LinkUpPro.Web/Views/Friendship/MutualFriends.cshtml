@@ -1,0 +1,52 @@
+@model LinkUpPro.Web.ViewModels.Friendship.FriendProfileViewModel
+
+@{
+    ViewData["Title"] = $"Amigos en común con {Model.FriendFullName}";
+}
+
+<div class="container mt-4">
+    <div class="mb-4">
+        <a asp-action="Profile" asp-route-friendId="@Model.FriendId" class="btn btn-outline-secondary btn-sm mb-3">&larr; Volver al Perfil</a>
+        <h2 class="text-primary">Amigos en Común</h2>
+        <p class="text-muted">Amigos activos compartidos entre tú y <strong>@Model.FriendFullName</strong> (@@@Model.FriendUserName).</p>
+    </div>
+
+    <div class="card border-light shadow-sm">
+        <div class="card-body">
+            @if (!Model.MutualFriends.Any())
+            {
+                <div class="text-muted p-5 text-center">
+                    No tienen amigos en común.
+                </div>
+            }
+            else
+            {
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    @foreach (var friend in Model.MutualFriends)
+                    {
+                        <div class="col">
+                            <div class="card border border-light h-100 shadow-sm">
+                                <div class="card-body d-flex align-items-center">
+                                    <a asp-action="Profile" asp-route-friendId="@friend.Id" class="d-block me-3">
+                                        <img src="@(string.IsNullOrEmpty(friend.ProfilePhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(friend.FullName)}&background=0d6efd&color=fff" : friend.ProfilePhoto)" 
+                                             class="rounded-circle border" 
+                                             style="width: 55px; height: 55px; object-fit: cover;" 
+                                             alt="Foto de @friend.FullName" />
+                                    </a>
+                                    <div>
+                                        <h6 class="mb-1">
+                                            <a asp-action="Profile" asp-route-friendId="@friend.Id" class="text-decoration-none text-dark fw-bold">
+                                                @friend.FullName
+                                            </a>
+                                        </h6>
+                                        <small class="text-muted">@@@friend.UserName</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

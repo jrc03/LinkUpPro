@@ -50,7 +50,7 @@ namespace LinkUpPro.Web.Controllers
             var vm = await BuildFriendProfileViewModelAsync(friendId);
             if (vm is null)
             {
-                TempData["Error"] = "Solo puede consultar perfiles de amigos activos.";
+                TempData["Error"] = "No posee permisos para visualizar el perfil de este usuario.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -59,12 +59,31 @@ namespace LinkUpPro.Web.Controllers
 
         public async Task<IActionResult> MutualFriends(string friendId)
         {
-            var vm = await BuildFriendProfileViewModelAsync(friendId);
-            if (vm is null)
+            if (string.IsNullOrWhiteSpace(friendId))
             {
-                TempData["Error"] = "Solo puede consultar amigos en común con amigos activos.";
+                TempData["Error"] = "El usuario especificado no es válido.";
                 return RedirectToAction(nameof(Index));
             }
+
+            var userId = GetCurrentUserId();
+            var userSummary = await _friendshipService.GetUserSummaryAsync(friendId, userId);
+            if (userSummary is null)
+            {
+                TempData["Error"] = "El usuario especificado no se encuentra disponible o su cuenta está inactiva.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var mutualFriends = await _friendshipService.GetMutualFriendsAsync(friendId, userId);
+
+            var vm = new FriendProfileViewModel
+            {
+                FriendId = userSummary.Id,
+                FriendFullName = userSummary.FullName,
+                FriendUserName = userSummary.UserName,
+                FriendPhoto = userSummary.ProfilePhoto,
+                MutualFriendsCount = userSummary.MutualFriendsCount,
+                MutualFriends = mutualFriends
+            };
 
             return View(vm);
         }
