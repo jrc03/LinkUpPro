@@ -29,6 +29,9 @@ namespace LinkUpPro.Application.Services
             if (friend is null || !await _accountService.IsAccountActiveAsync(friend.Id))
                 return null;
 
+            var usernameMap = await _accountService.GetUsernamesAsync(new[] { friend.Id });
+            var friendUserName = usernameMap.TryGetValue(friend.Id, out var un) ? un : "";
+
             var mutuals = await _friendshipRepository.GetMutualFriendsAsync(userId, friend.Id);
             var activeMutuals = new List<UserSummaryDto>();
             if (mutuals.Any())
@@ -36,6 +39,8 @@ namespace LinkUpPro.Application.Services
                 var candidateIds = mutuals.Select(f => f.User1Id != friend.Id && f.User1Id != userId ? f.User1Id : f.User2Id).ToList();
                 var activeUserIds = await _accountService.GetActiveUserIdsAsync(candidateIds);
                 var activeUserSet = new HashSet<string>(activeUserIds);
+                var mutualUsernames = await _accountService.GetUsernamesAsync(candidateIds);
+
                 activeMutuals = mutuals.Where(f => {
                     var mId = f.User1Id != friend.Id && f.User1Id != userId ? f.User1Id : f.User2Id;
                     return activeUserSet.Contains(mId);
@@ -46,7 +51,7 @@ namespace LinkUpPro.Application.Services
                     {
                         Id = mId,
                         FullName = $"{mUser!.Name} {mUser.LastName}",
-                        UserName = mUser.UserName ?? string.Empty,
+                        UserName = mutualUsernames.TryGetValue(mId, out var mun) ? mun : "",
                         ProfilePhoto = mUser.ProfilePhoto
                     };
                 }).ToList();
@@ -57,7 +62,7 @@ namespace LinkUpPro.Application.Services
                 Id = friendship.Id,
                 FriendId = friend.Id,
                 FriendName = $"{friend.Name} {friend.LastName}",
-                FriendUserName = friend.UserName ?? string.Empty,
+                FriendUserName = friendUserName,
                 FriendPhoto = friend.ProfilePhoto,
                 Status = friendship.Status,
                 CreatedAt = friendship.CreatedAt,
@@ -87,6 +92,7 @@ namespace LinkUpPro.Application.Services
 
             var activeFriendIds = activeFriendships.Select(f => f.User1Id == userId ? f.User2Id : f.User1Id).ToList();
             var mutualCounts = await _friendshipRepository.GetMutualFriendsCountMapAsync(userId, activeFriendIds);
+            var usernames = await _accountService.GetUsernamesAsync(activeFriendIds);
 
             var result = activeFriendships.Select(f =>
             {
@@ -98,7 +104,7 @@ namespace LinkUpPro.Application.Services
                     Id = f.Id,
                     FriendId = friendId,
                     FriendName = $"{friend.Name} {friend.LastName}",
-                    FriendUserName = friend.UserName ?? string.Empty,
+                    FriendUserName = usernames.TryGetValue(friendId, out var un) ? un : "",
                     FriendPhoto = friend.ProfilePhoto,
                     Status = f.Status,
                     CreatedAt = f.CreatedAt,
@@ -108,7 +114,6 @@ namespace LinkUpPro.Application.Services
 
             return result
                 .OrderBy(f => f.FriendName)
-                .ThenBy(f => f.FriendUserName)
                 .ToList();
         }
 
@@ -129,19 +134,19 @@ namespace LinkUpPro.Application.Services
 
             var activeUserIdsFiltered = activeUsers.Select(u => u.Id).ToList();
             var mutualCounts = await _friendshipRepository.GetMutualFriendsCountMapForAvailableUsersAsync(currentUserId, activeUserIdsFiltered);
+            var usernames = await _accountService.GetUsernamesAsync(activeUserIdsFiltered);
 
             var result = activeUsers.Select(user => new UserSummaryDto
             {
                 Id = user.Id,
                 FullName = $"{user.Name} {user.LastName}",
-                UserName = user.UserName ?? string.Empty,
+                UserName = usernames.TryGetValue(user.Id, out var un) ? un : "",
                 ProfilePhoto = user.ProfilePhoto,
                 MutualFriendsCount = mutualCounts.TryGetValue(user.Id, out var count) ? count : 0
             }).ToList();
 
             return result
                 .OrderBy(u => u.FullName)
-                .ThenBy(u => u.UserName)
                 .ToList();
         }
 
@@ -169,6 +174,7 @@ namespace LinkUpPro.Application.Services
             var friendIds = candidates.Select(x => x.FriendId).ToList();
             var activeUserIds = await _accountService.GetActiveUserIdsAsync(friendIds);
             var activeUserSet = new HashSet<string>(activeUserIds);
+            var usernames = await _accountService.GetUsernamesAsync(friendIds);
 
             return candidates
                 .Where(x => activeUserSet.Contains(x.FriendId))
@@ -176,11 +182,10 @@ namespace LinkUpPro.Application.Services
                 {
                     Id = x.FriendId,
                     FullName = $"{x.Friend!.Name} {x.Friend.LastName}",
-                    UserName = x.Friend.UserName ?? string.Empty,
+                    UserName = usernames.TryGetValue(x.FriendId, out var un) ? un : "",
                     ProfilePhoto = x.Friend.ProfilePhoto
                 })
                 .OrderBy(f => f.FullName)
-                .ThenBy(f => f.UserName)
                 .ToList();
         }
 
@@ -199,11 +204,14 @@ namespace LinkUpPro.Application.Services
                 activeMutualsCount = activeUserIds.Count;
             }
 
+            var usernameMap = await _accountService.GetUsernamesAsync(new[] { targetUserId });
+            var targetUsername = usernameMap.TryGetValue(targetUserId, out var un) ? un : "";
+
             return new UserSummaryDto
             {
                 Id = user.Id,
                 FullName = $"{user.Name} {user.LastName}",
-                UserName = user.UserName ?? string.Empty,
+                UserName = targetUsername,
                 ProfilePhoto = user.ProfilePhoto,
                 MutualFriendsCount = activeMutualsCount
             };

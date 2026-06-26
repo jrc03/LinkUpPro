@@ -62,7 +62,6 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                     !pendingIds.Contains(u.Id))
                 .OrderBy(u => u.Name)
                 .ThenBy(u => u.LastName)
-                .ThenBy(u => u.UserName)
                 .AsNoTracking()
                 .ToListAsync();
         }

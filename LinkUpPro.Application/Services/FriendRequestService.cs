@@ -171,12 +171,18 @@ namespace LinkUpPro.Application.Services
             if (!requests.Any())
                 return result;
 
+            var allUserIds = requests.SelectMany(r => new[] { r.SenderId, r.ReceiverId }).Distinct().ToList();
+            var usernames = await _accountService.GetUsernamesAsync(allUserIds);
+
             var targetUserIds = requests.Select(r => r.SenderId == currentUserId ? r.ReceiverId : r.SenderId).ToList();
             var mutualCounts = await _friendshipRepository.GetMutualFriendsCountMapForAvailableUsersAsync(currentUserId, targetUserIds);
 
             for (var i = 0; i < requests.Count; i++)
             {
-                var targetUserId = requests[i].SenderId == currentUserId ? requests[i].ReceiverId : requests[i].SenderId;
+                var req = requests[i];
+                result[i].SenderUserName = usernames.TryGetValue(req.SenderId, out var senderUN) ? senderUN : "";
+                result[i].ReceiverUserName = usernames.TryGetValue(req.ReceiverId, out var receiverUN) ? receiverUN : "";
+                var targetUserId = req.SenderId == currentUserId ? req.ReceiverId : req.SenderId;
                 result[i].MutualFriendsCount = mutualCounts.TryGetValue(targetUserId, out var count) ? count : 0;
             }
 

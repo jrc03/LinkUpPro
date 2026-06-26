@@ -15,6 +15,7 @@ namespace LinkUpPro.Application.Interfaces
         Task<UserResponseDto> EditUser(UpdateUserDto dto);
         Task<bool> IsAccountActiveAsync(string userId);
         Task<List<string>> GetActiveUserIdsAsync(IEnumerable<string> userIds);
+        Task<Dictionary<string, string>> GetUsernamesAsync(IEnumerable<string> userIds);
 
 
         // Task<List<UserDto>> GetAllUser(bool? isActive = true);

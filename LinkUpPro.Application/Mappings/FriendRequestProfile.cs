@@ -14,8 +14,7 @@ namespace LinkUpPro.Application.Mappings
                     opt => opt.MapFrom(src =>
                         src.Sender != null ? $"{src.Sender.Name} {src.Sender.LastName}" : string.Empty))
                 .ForMember(dest => dest.SenderUserName,
-                    opt => opt.MapFrom(src =>
-                        src.Sender != null ? src.Sender.UserName ?? string.Empty : string.Empty))
+                    opt => opt.Ignore())
                 .ForMember(dest => dest.SenderPhoto,
                     opt => opt.MapFrom(src =>
                         src.Sender != null ? src.Sender.ProfilePhoto : string.Empty))
@@ -25,8 +24,7 @@ namespace LinkUpPro.Application.Mappings
                     opt => opt.MapFrom(src =>
                         src.Receiver != null ? $"{src.Receiver.Name} {src.Receiver.LastName}" : string.Empty))
                 .ForMember(dest => dest.ReceiverUserName,
-                    opt => opt.MapFrom(src =>
-                        src.Receiver != null ? src.Receiver.UserName ?? string.Empty : string.Empty))
+                    opt => opt.Ignore())
                 .ForMember(dest => dest.ReceiverPhoto,
                     opt => opt.MapFrom(src =>
                         src.Receiver != null ? src.Receiver.ProfilePhoto : string.Empty))

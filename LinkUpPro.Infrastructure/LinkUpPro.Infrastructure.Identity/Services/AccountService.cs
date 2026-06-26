@@ -398,7 +398,18 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 .ToListAsync();
         }
         
-          public async Task<UserResponseDto> EditUser(UpdateUserDto dto)
+        public async Task<Dictionary<string, string>> GetUsernamesAsync(IEnumerable<string> userIds)
+        {
+            if (userIds == null || !userIds.Any())
+                return new Dictionary<string, string>();
+
+            var ids = userIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
+            return await _userManager.Users
+                .Where(u => ids.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.UserName ?? "");
+        }
+
+        public async Task<UserResponseDto> EditUser(UpdateUserDto dto)
         {
             UserResponseDto response = new() {HasError = false};
 
@@ -426,6 +437,17 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 return response;
             }
 
+            var passwordChanged = !string.IsNullOrWhiteSpace(dto.NewPassword);
+            if (passwordChanged)
+            {
+                var currentPasswordValid = await _userManager.CheckPasswordAsync(appUser, dto.CurrentPassword ?? "");
+                if (!currentPasswordValid)
+                {
+                    response.HasError = true;
+                    response.Error = "La contraseña actual es incorrecta.";
+                    return response;
+                }
+            }
 
             using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
             try
@@ -433,21 +455,19 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 user.Name = dto.Name.Trim();
                 user.LastName = dto.LastName.Trim();
                 user.Phone = dto.Phone.Trim();
-                user.ProfilePhoto = string.IsNullOrEmpty(dto.ProfilePhoto) ? user.ProfilePhoto : dto.ProfilePhoto;
+                user.ProfilePhoto = string.IsNullOrWhiteSpace(dto.ProfilePhoto) ? user.ProfilePhoto : dto.ProfilePhoto;
                 user.UpdatedAt = DateTime.UtcNow;
 
                 await _userRepository.UpdateAsync(dto.Id, user);
                 await _unitOfWork.CompleteAsync();
 
-                // password, solo si el usuario pidio cambiarla
-                var passwordChanged = !string.IsNullOrWhiteSpace(dto.NewPassword);
                 if (passwordChanged)
                 {
                     var resultPassword = await _userManager.ChangePasswordAsync(appUser, dto.CurrentPassword ?? "", dto.NewPassword ?? "");
                     if (!resultPassword.Succeeded)
                     {
                         response.HasError = true;
-                        response.Error = "La contraseña actual es incorrecta."; // en el validator se cubre lo demás
+                        response.Error = resultPassword.Errors.FirstOrDefault()?.Description ?? "Ha ocurrido un error al intentar modificar su contraseña.";
                         return response;
                     }
 

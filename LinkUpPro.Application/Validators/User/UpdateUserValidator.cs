@@ -1,4 +1,3 @@
-using System.Security.Cryptography.X509Certificates;
 using FluentValidation;
 using LinkUpPro.Application.DTOs.User;
 
