@@ -10,6 +10,7 @@ namespace LinkUpPro.Application.Interfaces
         Task<FriendshipDto?> GetActiveFriendAsync(string userId, string friendId);
         Task<IReadOnlyList<UserSummaryDto>> GetAvailableUsersAsync(string currentUserId);
         Task<IReadOnlyList<UserSummaryDto>> GetMutualFriendsAsync(string targetUserId, string currentUserId);
+        Task<UserSummaryDto?> GetUserSummaryAsync(string targetUserId, string currentUserId);
         Task<bool> AreFriendsAsync(string userId, string otherUserId);
     }
 }

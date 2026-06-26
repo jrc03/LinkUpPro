@@ -14,6 +14,7 @@ namespace LinkUpPro.Domain.Interfaces
         // no tiene amistad activa con él, y no hay solicitud pendiente entre ellos
         Task<IReadOnlyList<User>> GetAvailableUsersAsync(string currentUserId);
 
+        Task<User?> GetUserByIdAsync(string id);
         Task<Dictionary<string, int>> GetMutualFriendsCountMapAsync(string userId, IEnumerable<string> friendIds);
         Task<Dictionary<string, int>> GetMutualFriendsCountMapForAvailableUsersAsync(string userId, IEnumerable<string> availableUserIds);
     }
