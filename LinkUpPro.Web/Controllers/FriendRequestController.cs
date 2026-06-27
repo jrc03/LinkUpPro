@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using LinkUpPro.Application.DTOs.FriendRequest;
 using LinkUpPro.Application.Interfaces;
-using LinkUpPro.Domain.Enums;
 using LinkUpPro.Web.ViewModels.FriendRequest;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -36,21 +35,10 @@ namespace LinkUpPro.Web.Controllers
         public async Task<IActionResult> Create(string? search)
         {
             var userId = GetCurrentUserId();
-            var availableUsers = await _friendshipService.GetAvailableUsersAsync(userId);
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var term = search.Trim();
-
-                availableUsers = availableUsers.Where(u =>
-                u.UserName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                u.FullName.Contains(term, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            }
 
             var vm = new SendFriendRequestViewModel
             {
-                AvailableUsers = availableUsers,
+                AvailableUsers = await _friendshipService.GetAvailableUsersAsync(userId, search),
                 SearchUserName = search,
                 SuccessMessage = TempData["Success"] as string,
                 ErrorMessage = TempData["Error"] as string
@@ -93,8 +81,7 @@ namespace LinkUpPro.Web.Controllers
         public async Task<IActionResult> Accept(Guid id)
         {
             var userId = GetCurrentUserId();
-            var pendingRequests = await _friendRequestService.GetPendingReceivedAsync(userId);
-            var request = pendingRequests.FirstOrDefault(r => r.Id == id);
+            var request = await _friendRequestService.GetPendingReceivedByIdAsync(id, userId);
 
             if (request is null)
             {
@@ -133,8 +120,7 @@ namespace LinkUpPro.Web.Controllers
         {
             var userId = GetCurrentUserId();
 
-            var pendingRequests = await _friendRequestService.GetPendingReceivedAsync(userId);
-            var request = pendingRequests.FirstOrDefault(r => r.Id == id);
+            var request = await _friendRequestService.GetPendingReceivedByIdAsync(id, userId);
 
             if (request is null)
             {
@@ -171,10 +157,7 @@ namespace LinkUpPro.Web.Controllers
         {
             var userId = GetCurrentUserId();
 
-            var sentRequests = await _friendRequestService.GetSentHistoryAsync(userId);
-            var request = sentRequests.FirstOrDefault(r =>
-                r.Id == id &&
-                r.Status == FriendRequestStatus.Pending);
+            var request = await _friendRequestService.GetPendingSentByIdAsync(id, userId);
 
             if (request is null)
             {
@@ -214,12 +197,7 @@ namespace LinkUpPro.Web.Controllers
         {
             var userId = GetCurrentUserId();
 
-            var sentRequests = await _friendRequestService.GetSentHistoryAsync(userId);
-
-            var request = sentRequests.FirstOrDefault(r =>
-                r.Id == id &&
-                (r.Status == FriendRequestStatus.Accepted ||
-                 r.Status == FriendRequestStatus.Rejected));
+            var request = await _friendRequestService.GetSentHistoryByIdAsync(id, userId);
 
             if (request is null)
             {

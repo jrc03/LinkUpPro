@@ -19,24 +19,11 @@ namespace LinkUpPro.Web.Controllers
         public async Task<IActionResult> Index(string? search)
         {
             var userId = GetCurrentUserId();
-            var friends = await _friendshipService.GetActiveFriendsAsync(userId);
-            var totalFriends = friends.Count;
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var term = search.Trim();
-
-                friends = friends
-                    .Where(f =>
-                        f.FriendName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                        f.FriendUserName.Contains(term, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-            }
 
             var vm = new FriendshipIndexViewModel
             {
-                Friends = friends,
-                TotalFriends = totalFriends,
+                Friends = await _friendshipService.GetActiveFriendsAsync(userId, search),
+                TotalFriends = await _friendshipService.CountActiveFriendsAsync(userId),
                 SearchTerm = search,
                 SuccessMessage = TempData["Success"] as string,
                 ErrorMessage = TempData["Error"] as string
@@ -59,31 +46,12 @@ namespace LinkUpPro.Web.Controllers
 
         public async Task<IActionResult> MutualFriends(string friendId)
         {
-            if (string.IsNullOrWhiteSpace(friendId))
+            var vm = await BuildFriendProfileViewModelAsync(friendId);
+            if (vm is null)
             {
-                TempData["Error"] = "El usuario especificado no es válido.";
+                TempData["Error"] = "No posee permisos para visualizar las amistades de este usuario.";
                 return RedirectToAction(nameof(Index));
             }
-
-            var userId = GetCurrentUserId();
-            var userSummary = await _friendshipService.GetUserSummaryAsync(friendId, userId);
-            if (userSummary is null)
-            {
-                TempData["Error"] = "El usuario especificado no se encuentra disponible o su cuenta está inactiva.";
-                return RedirectToAction(nameof(Index));
-            }
-
-            var mutualFriends = await _friendshipService.GetMutualFriendsAsync(friendId, userId);
-
-            var vm = new FriendProfileViewModel
-            {
-                FriendId = userSummary.Id,
-                FriendFullName = userSummary.FullName,
-                FriendUserName = userSummary.UserName,
-                FriendPhoto = userSummary.ProfilePhoto,
-                MutualFriendsCount = userSummary.MutualFriendsCount,
-                MutualFriends = mutualFriends
-            };
 
             return View(vm);
         }
@@ -99,24 +67,21 @@ namespace LinkUpPro.Web.Controllers
             if (friend is null)
                 return null;
 
-            var mutualFriends = await _friendshipService.GetMutualFriendsAsync(friendId, userId);
-
             return new FriendProfileViewModel
             {
                 FriendId = friend.FriendId,
                 FriendFullName = friend.FriendName,
                 FriendUserName = friend.FriendUserName,
                 FriendPhoto = friend.FriendPhoto,
-                MutualFriendsCount = mutualFriends.Count,
-                MutualFriends = mutualFriends
+                MutualFriendsCount = friend.MutualFriendsCount,
+                MutualFriends = await _friendshipService.GetMutualFriendsAsync(friendId, userId)
             };
         }
 
         public async Task<IActionResult> Remove(Guid id)
         {
             var userId = GetCurrentUserId();
-            var friends = await _friendshipService.GetActiveFriendsAsync(userId);
-            var friendship = friends.FirstOrDefault(f => f.Id == id);
+            var friendship = await _friendshipService.GetActiveFriendshipByIdAsync(id, userId);
 
             if (friendship is null)
             {

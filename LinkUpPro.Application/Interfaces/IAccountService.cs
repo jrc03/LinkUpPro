@@ -16,6 +16,7 @@ namespace LinkUpPro.Application.Interfaces
         Task<UserResponseDto> UpdateProfilePhotoAsync(string userId, string photoPath);
         Task<bool> IsAccountActiveAsync(string userId);
         Task<List<string>> GetActiveUserIdsAsync(IEnumerable<string> userIds);
+        Task<List<string>> SearchActiveUserIdsByUserNameAsync(string search);
         Task<Dictionary<string, string>> GetUsernamesAsync(IEnumerable<string> userIds);
 
 

@@ -16,7 +16,10 @@ namespace LinkUpPro.Application.Interfaces
         Task<bool> CancelRequestAsync(Guid requestId, string currentUserId);
         Task<bool> DeleteFromHistoryAsync(Guid requestId, string currentUserId);
         Task<IReadOnlyList<FriendRequestDto>> GetPendingReceivedAsync(string userId);
+        Task<FriendRequestDto?> GetPendingReceivedByIdAsync(Guid requestId, string currentUserId);
+        Task<FriendRequestDto?> GetPendingSentByIdAsync(Guid requestId, string currentUserId);
         Task<IReadOnlyList<FriendRequestDto>> GetSentHistoryAsync(string userId);
+        Task<FriendRequestDto?> GetSentHistoryByIdAsync(Guid requestId, string currentUserId);
 
     }
 }
