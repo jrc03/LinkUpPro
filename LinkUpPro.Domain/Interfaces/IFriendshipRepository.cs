@@ -6,16 +6,13 @@ namespace LinkUpPro.Domain.Interfaces
     {
         Task<bool> AreFriendsActiveAsync(string userId1, string userId2);
         Task<IReadOnlyList<Friendship>> GetActiveFriendsAsync(string userId);
-        Task<IReadOnlyList<Friendship>> GetMutualFriendsAsync(string currentUserId, string targetUserId);
+        Task<int> CountActiveFriendsAsync(string userId);
+        Task<IReadOnlyList<string>> GetActiveFriendIdsAsync(string userId);
+        Task<Friendship?> GetActiveFriendshipByIdAsync(Guid friendshipId, string currentUserId);
+        Task<IReadOnlyList<(string User1Id, string User2Id)>> GetActiveFriendshipPairsBetweenUserSetsAsync(IEnumerable<string> leftUserIds, IEnumerable<string> rightUserIds);
         Task<Friendship?> GetByUsersAsync(string userId1, string userId2);
-
-        // Retorna los USUARIOS (no amistades) disponibles para enviar solicitud
-        // Un usuario es "disponible" si: está activo, no es el propio usuario,
-        // no tiene amistad activa con él, y no hay solicitud pendiente entre ellos
-        Task<IReadOnlyList<User>> GetAvailableUsersAsync(string currentUserId);
-
+        Task<IReadOnlyList<User>> GetUsersExceptAsync(string currentUserId, string? search = null);
+        Task<IReadOnlyList<User>> GetUsersByIdsAsync(IEnumerable<string> userIds);
         Task<User?> GetUserByIdAsync(string id);
-        Task<Dictionary<string, int>> GetMutualFriendsCountMapAsync(string userId, IEnumerable<string> friendIds);
-        Task<Dictionary<string, int>> GetMutualFriendsCountMapForAvailableUsersAsync(string userId, IEnumerable<string> availableUserIds);
     }
 }
