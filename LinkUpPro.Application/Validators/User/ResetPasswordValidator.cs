@@ -7,11 +7,17 @@ namespace LinkUpPro.Application.Validators.User
     {
         public ResetPasswordValidator()
         {
-            RuleFor(x => x.Password).NotEmpty();
-            RuleFor(x => x.ConfirmPassword).NotEmpty();
+            RuleFor(x => x.Password)
+                .NotEmpty().WithMessage("Debe ingresar una nueva contraseña.")
+                .MinimumLength(8).WithMessage("La contraseña debe tener al menos 8 caracteres.")
+                .Matches(@"[A-Z]").WithMessage("Debe contener al menos una mayúscula.")
+                .Matches(@"[a-z]").WithMessage("Debe contener al menos una minúscula.")
+                .Matches(@"[0-9]").WithMessage("Debe contener al menos un dígito.")
+                .Matches(@"[^a-zA-Z0-9]").WithMessage("Debe contener al menos un carácter especial.");
 
-            RuleFor(x => x).Must(x => x.Password == x.ConfirmPassword)
-                .WithMessage("Las contraseñas no coinciden.");
+            RuleFor(x => x.ConfirmPassword)
+                .NotEmpty().WithMessage("Debe confirmar su contraseña.")
+                .Equal(x => x.Password).WithMessage("Las contraseñas no coinciden.");
         }
     }
 }

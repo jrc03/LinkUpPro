@@ -39,8 +39,12 @@
                                asp-action="Index">Mi Perfil</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Login"
-                               asp-action="Logout">Cerrar Sesión - @User.Identity?.Name</a>
+                            <form asp-controller="Login" asp-action="Logout" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="nav-link text-dark btn btn-link border-0" style="text-decoration: none;">
+                                    Cerrar Sesión - @User.Identity?.Name
+                                </button>
+                            </form>
                         </li>
                     </ul>
                 </div>

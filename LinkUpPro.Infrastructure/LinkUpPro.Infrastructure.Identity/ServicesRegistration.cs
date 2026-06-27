@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.AspNetCore.Authentication;
 
 namespace LinkUpPro.Infrastructure.Identity
 {
@@ -68,13 +70,18 @@ namespace LinkUpPro.Infrastructure.Identity
                     opt.LoginPath = "/Login";
                     opt.AccessDeniedPath = "/Login/AccessDenied";
 
-                    // para manejar la persistencia de la sesión y eso
                     opt.Events = new CookieAuthenticationEvents
                     {
-                        OnValidatePrincipal = context =>
+                        OnValidatePrincipal = async context =>
                         {
+                            var validator = context.HttpContext.RequestServices.GetRequiredService<ISecurityStampValidator>();
+                            await validator.ValidateAsync(context);
+
+                            if (context.Principal?.Identity?.IsAuthenticated != true)
+                                return;
+
                             if (context.Properties.IsPersistent)
-                                return Task.CompletedTask;
+                                return;
 
                             const string activityKey = "LastActivityTime";
                             var items = context.Properties.Items;
@@ -83,30 +90,31 @@ namespace LinkUpPro.Infrastructure.Identity
                             {
                                 items[activityKey] = DateTime.UtcNow.ToString("O");
                                 context.ShouldRenew = true;
-                                return Task.CompletedTask;
+                                return;
                             }
 
                             var lastActivity = DateTime.Parse(lastActivityStr ?? "", null, DateTimeStyles.RoundtripKind);
                             var inactivity = DateTime.UtcNow - lastActivity;
 
-                            // Cierra la sesión si la inactividad es mayor a 30
-
                             if (inactivity >= TimeSpan.FromMinutes(30))
                             {
+                                context.HttpContext.Items["InactivityLogout"] = true;
                                 context.RejectPrincipal();
-                                return Task.CompletedTask;
+                                return;
                             }
 
                             items[activityKey] = DateTime.UtcNow.ToString("O");
                             context.ShouldRenew = true;
-
-                            return Task.CompletedTask;
                         },
                         OnRedirectToLogin = context =>
                         {
                             var redirectUri = context.RedirectUri;
-                            var separator = redirectUri.Contains('?') ? '&' : '?';
-                            context.Response.Redirect($"{redirectUri}{separator}inactivity=true");
+                            if (context.HttpContext.Items["InactivityLogout"] is true)
+                            {
+                                var separator = redirectUri.Contains('?') ? '&' : '?';
+                                redirectUri = $"{redirectUri}{separator}inactivity=true";
+                            }
+                            context.Response.Redirect(redirectUri);
                             return Task.CompletedTask;
                         }
                     };

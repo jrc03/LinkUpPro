@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../LinkUpPro.Domain/LinkUpPro.Domain.csproj" />
+    <ProjectReference Include="../../LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.Identity/LinkUpPro.Infrastructure.Identity.csproj" />
   </ItemGroup>
 
 </Project>

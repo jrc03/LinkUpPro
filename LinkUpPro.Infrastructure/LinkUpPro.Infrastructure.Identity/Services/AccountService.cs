@@ -10,7 +10,6 @@ using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Identity.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace LinkUpPro.Infrastructure.Identity.Services
@@ -395,39 +394,17 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
         public async Task<List<string>> GetActiveUserIdsAsync(IEnumerable<string> userIds)
         {
-            if (userIds == null || !userIds.Any())
-                return new List<string>();
-
-            var ids = userIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
-            return await _userManager.Users
-                .Where(u => ids.Contains(u.Id) && u.EmailConfirmed)
-                .Select(u => u.Id)
-                .ToListAsync();
+            return await _userRepository.GetActiveUserIdsAsync(userIds);
         }
 
         public async Task<List<string>> SearchActiveUserIdsByUserNameAsync(string search)
         {
-            if (string.IsNullOrWhiteSpace(search))
-                return new List<string>();
-
-            var term = search.Trim();
-            return await _userManager.Users
-                .Where(u => u.EmailConfirmed &&
-                            u.UserName != null &&
-                            u.UserName.Contains(term))
-                .Select(u => u.Id)
-                .ToListAsync();
+            return await _userRepository.SearchActiveUserIdsByUserNameAsync(search);
         }
         
         public async Task<Dictionary<string, string>> GetUsernamesAsync(IEnumerable<string> userIds)
         {
-            if (userIds == null || !userIds.Any())
-                return new Dictionary<string, string>();
-
-            var ids = userIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
-            return await _userManager.Users
-                .Where(u => ids.Contains(u.Id))
-                .ToDictionaryAsync(u => u.Id, u => u.UserName ?? "");
+            return await _userRepository.GetUsernamesAsync(userIds);
         }
 
         public async Task<UserResponseDto> UpdateProfilePhotoAsync(string userId, string photoPath)

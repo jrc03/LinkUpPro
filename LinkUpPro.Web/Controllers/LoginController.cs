@@ -2,6 +2,7 @@ using AutoMapper;
 using LinkUpPro.Application.DTOs.User;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Web.ViewModels.User;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LinkUpPro.Web.Controllers
@@ -34,6 +35,7 @@ namespace LinkUpPro.Web.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel vm)
         {
              if (User.Identity?.IsAuthenticated == true)
@@ -67,6 +69,8 @@ namespace LinkUpPro.Web.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequestSizeLimit(5242880)]
         public async Task<IActionResult> Register(RegisterUserViewModel vm)
         {
             if (!ModelState.IsValid)
@@ -103,6 +107,7 @@ namespace LinkUpPro.Web.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResendEmail(ResendEmailViewModel vm)
         {
             if (!ModelState.IsValid) return View(vm);
@@ -121,6 +126,7 @@ namespace LinkUpPro.Web.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel vm)
         {
             if (!ModelState.IsValid) return View(vm);
@@ -141,6 +147,7 @@ namespace LinkUpPro.Web.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResetPassword(ResetPasswordViewModel vm)
         {
             if (!ModelState.IsValid) return View(vm);
@@ -157,6 +164,8 @@ namespace LinkUpPro.Web.Controllers
             return RedirectToAction("Index");
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await _accountService.SignOutAsync();
