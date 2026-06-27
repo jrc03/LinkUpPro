@@ -1,5 +1,4 @@
 using LinkUpPro.Application.Interfaces;
-using Microsoft.AspNetCore.Http;
 
 namespace LinkUpPro.Shared.Services
 {
@@ -7,7 +6,7 @@ namespace LinkUpPro.Shared.Services
     {
         private static readonly string[] _allowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
-        public string? Upload<TKey>(IFormFile? file, TKey id, string folderName, bool isEditMode = false, string? imagePath = "")
+        public string? Upload<TKey>(Stream? file, TKey id, string folderName, string? fileName, bool isEditMode = false, string? imagePath = "")
         {
             if (isEditMode && file is null)
                 return imagePath;
@@ -25,10 +24,10 @@ namespace LinkUpPro.Shared.Services
             if (string.IsNullOrWhiteSpace(idString))
                 return string.Empty;
 
-            if (string.IsNullOrWhiteSpace(file.FileName))
+            if (string.IsNullOrWhiteSpace(fileName))
                 return string.Empty;
 
-            var extension = Path.GetExtension(file.FileName)?.ToLowerInvariant() ?? string.Empty;
+            var extension = Path.GetExtension(fileName)?.ToLowerInvariant() ?? string.Empty;
             if (!_allowedExtensions.Contains(extension))
                 return string.Empty;
 
@@ -38,8 +37,8 @@ namespace LinkUpPro.Shared.Services
             if (!Directory.Exists(absolutePath))
                 Directory.CreateDirectory(absolutePath);
 
-            string fileName = $"{Guid.NewGuid()}{extension}";
-            string fullFilePath = Path.Combine(absolutePath, fileName);
+            string newFileName = $"{Guid.NewGuid()}{extension}";
+            string fullFilePath = Path.Combine(absolutePath, newFileName);
 
             using (var stream = new FileStream(fullFilePath, FileMode.Create))
             {
@@ -56,7 +55,7 @@ namespace LinkUpPro.Shared.Services
                     File.Delete(oldFullPath);
             }
 
-            return $"/{basePath}/{fileName}";
+            return $"/{basePath}/{newFileName}";
         }
 
         public bool Delete<TKey>(TKey id, string folderName)

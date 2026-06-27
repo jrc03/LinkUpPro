@@ -8,7 +8,6 @@ using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Identity.Entities;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -46,7 +45,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             _updateValidator = updateValidator;
             _fileManager = fileManager;
         }
-        public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin, IFormFile? profilePhoto = null)
+        public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin, Stream? profilePhoto = null, string? fileName = null)
         {
             RegisterResponseDto response = new()
             {
@@ -115,7 +114,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
                 if (profilePhoto is not null)
                 {
-                    var photoPath = _fileManager.Upload(profilePhoto, domainuser.Id, "Users");
+                    var photoPath = _fileManager.Upload(profilePhoto, domainuser.Id, "Users", fileName);
                     if (string.IsNullOrEmpty(photoPath))
                         throw new Exception("El archivo seleccionado no tiene un formato de imagen válido.");
                     if (!photoPath.StartsWith("/"))
@@ -472,7 +471,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             }
         }
 
-        public async Task<UserResponseDto> EditUser(UpdateUserDto dto, IFormFile? profilePhoto = null)
+        public async Task<UserResponseDto> EditUser(UpdateUserDto dto, Stream? profilePhoto = null, string? fileName = null)
         {
             UserResponseDto response = new() {HasError = false};
 
@@ -522,7 +521,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
                 if (profilePhoto is not null)
                 {
-                    var photoPath = _fileManager.Upload(profilePhoto, dto.Id, "Users", true, user.ProfilePhoto);
+                    var photoPath = _fileManager.Upload(profilePhoto, dto.Id, "Users", fileName, true, user.ProfilePhoto);
                     if (string.IsNullOrEmpty(photoPath))
                         throw new Exception("El archivo seleccionado no tiene un formato de imagen válido.");
                     if (!photoPath.StartsWith("/"))
@@ -566,6 +565,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 return response;
             }
         }
+
         #region Private methods
         // url necesaria para la activación
         private async Task<string> GetVerificationEmailUri(AppUser user, string origin)
@@ -593,9 +593,6 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
             return resetUri;
         }
-
-
-
         #endregion
     }
 

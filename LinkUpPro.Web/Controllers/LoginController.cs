@@ -1,9 +1,7 @@
 using AutoMapper;
 using LinkUpPro.Application.DTOs.User;
 using LinkUpPro.Application.Interfaces;
-using LinkUpPro.Infrastructure.Identity.Entities;
 using LinkUpPro.Web.ViewModels.User;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LinkUpPro.Web.Controllers
@@ -12,19 +10,17 @@ namespace LinkUpPro.Web.Controllers
     {
         private readonly IAccountService _accountService;
         private readonly IMapper _mapper;
-        private readonly UserManager<AppUser> _userManager;
 
-        public LoginController(IAccountService accountService, IMapper mapper, UserManager<AppUser> userManager)
+        public LoginController(IAccountService accountService, IMapper mapper)
         {
             _accountService = accountService;
             _mapper = mapper;
-            _userManager = userManager;
         }
 
         public async Task<IActionResult> Index()
         {
-            AppUser? userSession = await _userManager.GetUserAsync(User);
-            if (userSession is not null)
+
+            if (User.Identity?.IsAuthenticated == true)
             {
                 return RedirectToRoute(new { controller = "Home", action = "Index" });
             }
@@ -40,8 +36,7 @@ namespace LinkUpPro.Web.Controllers
         [HttpPost]
         public async Task<IActionResult> Login(LoginViewModel vm)
         {
-            AppUser? userSession = await _userManager.GetUserAsync(User);
-            if (userSession is not null)
+             if (User.Identity?.IsAuthenticated == true)
             {
                 return RedirectToRoute(new { controller = "Home", action = "Index" });
             }
@@ -87,7 +82,8 @@ namespace LinkUpPro.Web.Controllers
             RegisterUserDto dto = _mapper.Map<RegisterUserDto>(vm);
             var origin = Request.Headers["Origin"].FirstOrDefault() ?? "";
 
-            RegisterResponseDto? user = await _accountService.RegisterUser(dto, origin, vm.ProfilePhoto);
+            using var stream = vm.ProfilePhoto?.OpenReadStream();
+            RegisterResponseDto? user = await _accountService.RegisterUser(dto, origin, stream, vm.ProfilePhoto?.FileName);
 
             if (user.HasError)
             {

@@ -1,9 +1,7 @@
 using LinkUpPro.Application.DTOs.User;
 using LinkUpPro.Application.Interfaces;
-using LinkUpPro.Infrastructure.Identity.Entities;
 using LinkUpPro.Web.ViewModels.Profile;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LinkUpPro.Web.Controllers
@@ -12,23 +10,21 @@ namespace LinkUpPro.Web.Controllers
     public class ProfileController : Controller
     {
         private readonly IAccountService _accountService;
-        private readonly UserManager<AppUser> _userManager;
 
         public ProfileController(
-            IAccountService accountService,
-            UserManager<AppUser> userManager)
+            IAccountService accountService)
         {
             _accountService = accountService;
-            _userManager = userManager;
         }
 
         public async Task<IActionResult> Index()
         {
-            var appUser = await _userManager.GetUserAsync(User);
-            if (appUser is null)
+            if (User.Identity?.IsAuthenticated != true)
+            {
                 return RedirectToAction("Index", "Login");
+            }
 
-            var userDto = await _accountService.GetByUserNameAsync(appUser.UserName ?? "");
+            var userDto = await _accountService.GetByUserNameAsync(User.Identity?.Name ?? "");
             if (userDto is null)
                 return RedirectToAction("Index", "Home");
 
@@ -48,11 +44,12 @@ namespace LinkUpPro.Web.Controllers
 
         public async Task<IActionResult> Edit()
         {
-            var appUser = await _userManager.GetUserAsync(User);
-            if (appUser is null)
+             if (User.Identity?.IsAuthenticated != true)
+            {
                 return RedirectToAction("Index", "Login");
+            }
 
-            var userDto = await _accountService.GetByUserNameAsync(appUser.UserName ?? "");
+            var userDto = await _accountService.GetByUserNameAsync(User.Identity?.Name ?? "");
             if (userDto is null)
                 return RedirectToAction("Index", "Home");
 
@@ -71,9 +68,14 @@ namespace LinkUpPro.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(EditProfileViewModel vm)
         {
-            var appUser = await _userManager.GetUserAsync(User);
-            if (appUser is null)
+            if (User.Identity?.IsAuthenticated != true)
+            {
                 return RedirectToAction("Index", "Login");
+            }
+
+            var appUser = await _accountService.GetByUserNameAsync(User.Identity?.Name ?? "");
+            if(appUser is null)
+                return RedirectToAction("Index", "Home");
 
             if (!ModelState.IsValid)
                 return View(vm);
@@ -89,7 +91,8 @@ namespace LinkUpPro.Web.Controllers
                 ConfirmPassword = vm.ConfirmPassword
             };
 
-            var result = await _accountService.EditUser(dto, vm.ProfilePhoto);
+            using var stream = vm.ProfilePhoto?.OpenReadStream();
+            var result = await _accountService.EditUser(dto, stream, vm.ProfilePhoto?.FileName);
 
             if (result.HasError)
             {
