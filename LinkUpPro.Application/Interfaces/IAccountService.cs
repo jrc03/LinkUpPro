@@ -1,10 +1,11 @@
 using LinkUpPro.Application.DTOs.User;
+using Microsoft.AspNetCore.Http;
 
 namespace LinkUpPro.Application.Interfaces
 {
     public interface IAccountService
     {
-        Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin);
+        Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin, IFormFile? profilePhoto = null);
         Task<string> ConfirmAccountAsync(string userId, string token);
         Task<string> ResendActivationEmailAsync(string userName, string origin);
         Task<LoginResponseDto> AuthenticateAsync(LoginDto dto);
@@ -13,6 +14,7 @@ namespace LinkUpPro.Application.Interfaces
         Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto dto);
         Task<UserGetDto?> GetByUserNameAsync(string userName);
         Task<UserResponseDto> EditUser(UpdateUserDto dto);
+        Task<UserResponseDto> UpdateProfilePhotoAsync(string userId, string photoPath);
         Task<bool> IsAccountActiveAsync(string userId);
         Task<List<string>> GetActiveUserIdsAsync(IEnumerable<string> userIds);
         Task<Dictionary<string, string>> GetUsernamesAsync(IEnumerable<string> userIds);

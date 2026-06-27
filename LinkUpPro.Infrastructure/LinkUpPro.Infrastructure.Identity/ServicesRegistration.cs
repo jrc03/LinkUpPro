@@ -53,66 +53,67 @@ namespace LinkUpPro.Infrastructure.Identity
             });
 
             services.AddAuthentication(opt =>
-            {
-                opt.DefaultScheme = IdentityConstants.ApplicationScheme;
-                opt.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
-                opt.DefaultSignInScheme = IdentityConstants.ApplicationScheme;
-            }).AddCookie(IdentityConstants.ApplicationScheme, opt =>
-            {
-                opt.Cookie.HttpOnly = true;
-                opt.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-                opt.Cookie.SameSite = SameSiteMode.Lax;
-                opt.ExpireTimeSpan = TimeSpan.FromDays(7);
-                opt.SlidingExpiration = false;
-                opt.LoginPath = "/Login";
-                opt.AccessDeniedPath = ""; // por implementar
-
-                // para manejar la persistencia de la sesión y eso
-                opt.Events = new CookieAuthenticationEvents
                 {
-                    OnValidatePrincipal = context =>
+                    opt.DefaultScheme = IdentityConstants.ApplicationScheme;
+                    opt.DefaultChallengeScheme = IdentityConstants.
+  ApplicationScheme;
+                    opt.DefaultSignInScheme = IdentityConstants.ApplicationScheme;
+                }).AddCookie(IdentityConstants.ApplicationScheme, opt =>
+                {
+                    opt.Cookie.HttpOnly = true;
+                    opt.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                    opt.Cookie.SameSite = SameSiteMode.Lax;
+                    opt.ExpireTimeSpan = TimeSpan.FromDays(7);
+                    opt.SlidingExpiration = false;
+                    opt.LoginPath = "/Login";
+                    opt.AccessDeniedPath = "/Login/AccessDenied";
+
+                    // para manejar la persistencia de la sesión y eso
+                    opt.Events = new CookieAuthenticationEvents
                     {
-                        if (context.Properties.IsPersistent)
-                            return Task.CompletedTask;
-
-                        const string activityKey = "LastActivityTime";
-                        var items = context.Properties.Items;
-
-                        if (!items.TryGetValue(activityKey, out var lastActivityStr))
+                        OnValidatePrincipal = context =>
                         {
+                            if (context.Properties.IsPersistent)
+                                return Task.CompletedTask;
+
+                            const string activityKey = "LastActivityTime";
+                            var items = context.Properties.Items;
+
+                            if (!items.TryGetValue(activityKey, out var lastActivityStr))
+                            {
+                                items[activityKey] = DateTime.UtcNow.ToString("O");
+                                context.ShouldRenew = true;
+                                return Task.CompletedTask;
+                            }
+
+                            var lastActivity = DateTime.Parse(lastActivityStr ?? "", null, DateTimeStyles.RoundtripKind);
+                            var inactivity = DateTime.UtcNow - lastActivity;
+
+                            // Cierra la sesión si la inactividad es mayor a 30
+
+                            if (inactivity >= TimeSpan.FromMinutes(30))
+                            {
+                                context.RejectPrincipal();
+                                return Task.CompletedTask;
+                            }
+
                             items[activityKey] = DateTime.UtcNow.ToString("O");
                             context.ShouldRenew = true;
+
                             return Task.CompletedTask;
-                        }
-
-                        var lastActivity = DateTime.Parse(lastActivityStr ?? "", null, DateTimeStyles.RoundtripKind);
-                        var inactivity = DateTime.UtcNow - lastActivity;
-
-                        // Cierra la sesión si la inactividad es mayor a 30 mins
-                        if (inactivity >= TimeSpan.FromMinutes(30))
+                        },
+                        OnRedirectToLogin = context =>
                         {
-                            context.RejectPrincipal();
+                            var redirectUri = context.RedirectUri;
+                            var separator = redirectUri.Contains('?') ? '&' : '?';
+                            context.Response.Redirect($"{redirectUri}{separator}inactivity=true");
                             return Task.CompletedTask;
                         }
-
-                        items[activityKey] = DateTime.UtcNow.ToString("O");
-                        context.ShouldRenew = true;
-
-                        return Task.CompletedTask;
-                    },
-                    OnRedirectToLogin = context =>
-                    {
-                        var redirectUri = context.RedirectUri;
-                        var separator = redirectUri.Contains('?') ? '&' : '?';
-                        context.Response.Redirect($"{redirectUri}{separator}inactivity=true");
-                        return Task.CompletedTask;
-                    }
-                };
-            });
-
+                    };
+                });
             #endregion
-        
-            services.AddScoped<IAccountService, AccountService>(); 
+
+            services.AddScoped<IAccountService, AccountService>();
         }
 
         public static async Task RunIdentitySeedAsync(this IServiceProvider service)

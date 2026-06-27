@@ -8,6 +8,7 @@ using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
 using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Identity.Entities;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -28,8 +29,9 @@ namespace LinkUpPro.Infrastructure.Identity.Services
         private readonly IEmailService _emailService;
         private readonly IMemoryCache _cache;
         private readonly IMapper _mapper;
+        private readonly IFileManager _fileManager;
 
-        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache, IValidator<ResetPasswordRequestDto> resetPasswordValidator, IMapper mapper, IValidator<UpdateUserDto> updateValidator)
+        public AccountService(IUserRepository userRepository, IValidator<RegisterUserDto> createValidator, UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IEmailService emailService, SignInManager<AppUser> signInManager, IValidator<LoginDto> loginValidator, IMemoryCache cache, IValidator<ResetPasswordRequestDto> resetPasswordValidator, IMapper mapper, IValidator<UpdateUserDto> updateValidator, IFileManager fileManager)
         {
             _userRepository = userRepository;
             _createValidator = createValidator;
@@ -42,8 +44,9 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             _resetPasswordValidator = resetPasswordValidator;
             _mapper = mapper;
             _updateValidator = updateValidator;
+            _fileManager = fileManager;
         }
-        public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin)
+        public async Task<RegisterResponseDto> RegisterUser(RegisterUserDto dto, string origin, IFormFile? profilePhoto = null)
         {
             RegisterResponseDto response = new()
             {
@@ -104,10 +107,24 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                     throw new Exception(errorIdentity);
                 }
 
+                dto.ProfilePhoto ??= string.Empty;
                 var domainuser = _mapper.Map<User>(dto);
                 domainuser.Id = appUser.Id;
                 await _userRepository.AddAsync(domainuser);
                 await _unitOfWork.CompleteAsync();
+
+                if (profilePhoto is not null)
+                {
+                    var photoPath = _fileManager.Upload(profilePhoto, domainuser.Id, "Users");
+                    if (string.IsNullOrEmpty(photoPath))
+                        throw new Exception("El archivo seleccionado no tiene un formato de imagen válido.");
+                    if (!photoPath.StartsWith("/"))
+                        throw new Exception(photoPath);
+
+                    domainuser.ProfilePhoto = photoPath;
+                    await _userRepository.UpdateAsync(domainuser.Id, domainuser);
+                    await _unitOfWork.CompleteAsync();
+                }
 
                 // Envio del correo de confirmación
                 string verificationUri = await GetVerificationEmailUri(appUser, origin);
@@ -125,10 +142,10 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
                 return response;
             }
-            catch
+            catch (Exception ex)
             {
                 response.HasError = true;
-                response.Error = "Ha ocurrido un error mientras intentaba registrarse.";
+                response.Error = ex.Message;
                 return response;
             }
         }
@@ -150,6 +167,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
                 if (result.Succeeded)
                 {
+                    await _userManager.UpdateSecurityStampAsync(user);
                     return "Su cuenta fue activada correctamente. Ya puede iniciar sesión.";
                 }
                 return "El enlace de activación no es válido o ya fue utilizado";
@@ -407,6 +425,51 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             return await _userManager.Users
                 .Where(u => ids.Contains(u.Id))
                 .ToDictionaryAsync(u => u.Id, u => u.UserName ?? "");
+        }
+
+        public async Task<UserResponseDto> UpdateProfilePhotoAsync(string userId, string photoPath)
+        {
+            UserResponseDto response = new() { HasError = false };
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                response.HasError = true;
+                response.Error = "El id del usuario no puede estar vacío.";
+                return response;
+            }
+
+            if (string.IsNullOrWhiteSpace(photoPath))
+            {
+                response.HasError = true;
+                response.Error = "La ruta de la foto no puede estar vacía.";
+                return response;
+            }
+
+            var user = await _userRepository.GetById(userId);
+            if (user is null)
+            {
+                response.HasError = true;
+                response.Error = "El usuario no existe.";
+                return response;
+            }
+
+            try
+            {
+                user.ProfilePhoto = photoPath;
+                user.UpdatedAt = DateTime.UtcNow;
+                await _userRepository.UpdateAsync(userId, user);
+                await _unitOfWork.CompleteAsync();
+
+                response.HasError = false;
+                response.Message = "Foto de perfil actualizada correctamente.";
+                return response;
+            }
+            catch
+            {
+                response.HasError = true;
+                response.Error = "Ha ocurrido un error al actualizar la foto de perfil.";
+                return response;
+            }
         }
 
         public async Task<UserResponseDto> EditUser(UpdateUserDto dto)
