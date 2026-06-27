@@ -71,6 +71,8 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
             // Buscamos en cualquier dirección (User1 -> User2 o User2 -> User1)
             // y en cualquier estado (Active, Deleted)
             return await _context.Friendships
+                .Include(f => f.User1)
+                .Include(f => f.User2)
                 .FirstOrDefaultAsync(f =>
                     (f.User1Id == userId1 && f.User2Id == userId2) ||
                     (f.User1Id == userId2 && f.User2Id == userId1));

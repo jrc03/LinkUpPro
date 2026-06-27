@@ -99,12 +99,14 @@ namespace LinkUpPro.Application.Services
         public async Task<IReadOnlyList<FriendRequestDto>> GetPendingReceivedAsync(string userId)
         {
             var list = await _friendRequestRepository.GetPendingReceivedAsync(userId);
+            list = await KeepRequestsWithActiveOtherUserAsync(list, userId);
             return await MapRequestsWithMutualCountAsync(list, userId);
         }
 
         public async Task<IReadOnlyList<FriendRequestDto>> GetSentHistoryAsync(string userId)
         {
             var list = await _friendRequestRepository.GetSentHistoryAsync(userId);
+            list = await KeepRequestsWithActiveOtherUserAsync(list, userId);
             return await MapRequestsWithMutualCountAsync(list, userId);
         }
 
@@ -163,6 +165,28 @@ namespace LinkUpPro.Application.Services
             return string.CompareOrdinal(userId1, userId2) <= 0
                 ? (userId1, userId2)
                 : (userId2, userId1);
+        }
+
+        private async Task<IReadOnlyList<FriendRequest>> KeepRequestsWithActiveOtherUserAsync(IReadOnlyList<FriendRequest> requests, string currentUserId)
+        {
+            if (!requests.Any())
+                return requests;
+
+            var otherUserIds = requests
+                .Select(r => r.SenderId == currentUserId ? r.ReceiverId : r.SenderId)
+                .Distinct()
+                .ToList();
+
+            var activeUserIds = await _accountService.GetActiveUserIdsAsync(otherUserIds);
+            var activeUserSet = new HashSet<string>(activeUserIds);
+
+            return requests
+                .Where(r =>
+                {
+                    var otherUserId = r.SenderId == currentUserId ? r.ReceiverId : r.SenderId;
+                    return activeUserSet.Contains(otherUserId);
+                })
+                .ToList();
         }
 
         private async Task<IReadOnlyList<FriendRequestDto>> MapRequestsWithMutualCountAsync(IReadOnlyList<FriendRequest> requests, string currentUserId)
