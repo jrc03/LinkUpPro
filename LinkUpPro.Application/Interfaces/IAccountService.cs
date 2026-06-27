@@ -13,7 +13,7 @@ namespace LinkUpPro.Application.Interfaces
         Task<UserResponseDto> ResetPasswordAsync(ResetPasswordRequestDto dto);
         Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto dto);
         Task<UserGetDto?> GetByUserNameAsync(string userName);
-        Task<UserResponseDto> EditUser(UpdateUserDto dto);
+        Task<UserResponseDto> EditUser(UpdateUserDto dto, IFormFile? profilePhoto = null);
         Task<UserResponseDto> UpdateProfilePhotoAsync(string userId, string photoPath);
         Task<bool> IsAccountActiveAsync(string userId);
         Task<List<string>> GetActiveUserIdsAsync(IEnumerable<string> userIds);

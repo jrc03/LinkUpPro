@@ -1,0 +1,103 @@
+@model ProfileViewModel
+
+@{
+    ViewData["Title"] = "Mi Perfil";
+    Layout = "_LayoutAuthenticated";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+
+            @if (TempData["Success"] is string successMsg)
+            {
+                <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i>@successMsg
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger rounded-3 shadow-sm" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>@Model.ErrorMessage
+                </div>
+            }
+
+            <div class="card border-0 rounded-4 shadow-lg overflow-hidden">
+                <div class="bg-gradient-primary" style="height: 140px; background: linear-gradient(135deg, #0dcaf0, #0d6efd);"></div>
+
+                <div class="card-body px-4 pb-4 pt-0" style="margin-top: -60px;">
+                    <div class="text-center">
+                        <div class="mb-3">
+                            <img src="@(string.IsNullOrEmpty(Model.ProfilePhoto)
+                            ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(Model.FullName)}&background=0dcaf0&color=fff&size=200"
+                            : Model.ProfilePhoto)"
+                                 class="rounded-circle border border-4 border-white shadow"
+                                 style="width: 120px; height: 120px; object-fit: cover;"
+                                 alt="Foto de perfil" />
+                        </div>
+
+                        <h3 class="fw-bold mb-1">@Model.FullName</h3>
+                        <p class="text-muted mb-3">
+                            <i class="bi bi-at"></i>@Model.UserName
+                        </p>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="d-flex align-items-center p-3 bg-light rounded-3">
+                                <div class="rounded-circle bg-info bg-opacity-10 p-3 me-3">
+                                    <i class="bi bi-envelope-fill text-info fs-5"></i>
+                                </div>
+                                <div>
+                                    <small class="text-muted text-uppercase d-block" style="font-size: 0.7rem; letter-spacing: 0.5px;">Correo electrónico</small>
+                                    <span class="fw-semibold">@Model.Email</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="d-flex align-items-center p-3 bg-light rounded-3">
+                                <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                                    <i class="bi bi-telephone-fill text-success fs-5"></i>
+                                </div>
+                                <div>
+                                    <small class="text-muted text-uppercase d-block" style="font-size: 0.7rem; letter-spacing: 0.5px;">Teléfono</small>
+                                    <span class="fw-semibold">@Model.Phone</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        <a asp-action="Edit" class="btn btn-info btn-lg fw-bold text-white rounded-3 shadow-sm py-3">
+                            <i class="bi bi-pencil-square me-2"></i>Editar Perfil
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-3">
+                <a asp-controller="Home" asp-action="Index" class="text-decoration-none text-muted small">
+                    <i class="bi bi-arrow-left me-1"></i>Volver al inicio
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(function () {
+                document.querySelectorAll('.alert-dismissible').forEach(function (alert) {
+                    var bsAlert = new bootstrap.Alert(alert);
+                    setTimeout(function () { bsAlert.close(); }, 5000);
+                });
+            }, 100);
+        });
+    </script>
+}

@@ -472,7 +472,7 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             }
         }
 
-        public async Task<UserResponseDto> EditUser(UpdateUserDto dto)
+        public async Task<UserResponseDto> EditUser(UpdateUserDto dto, IFormFile? profilePhoto = null)
         {
             UserResponseDto response = new() {HasError = false};
 
@@ -518,8 +518,18 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 user.Name = dto.Name.Trim();
                 user.LastName = dto.LastName.Trim();
                 user.Phone = dto.Phone.Trim();
-                user.ProfilePhoto = string.IsNullOrWhiteSpace(dto.ProfilePhoto) ? user.ProfilePhoto : dto.ProfilePhoto;
                 user.UpdatedAt = DateTime.UtcNow;
+
+                if (profilePhoto is not null)
+                {
+                    var photoPath = _fileManager.Upload(profilePhoto, dto.Id, "Users", true, user.ProfilePhoto);
+                    if (string.IsNullOrEmpty(photoPath))
+                        throw new Exception("El archivo seleccionado no tiene un formato de imagen válido.");
+                    if (!photoPath.StartsWith("/"))
+                        throw new Exception(photoPath);
+
+                    user.ProfilePhoto = photoPath;
+                }
 
                 await _userRepository.UpdateAsync(dto.Id, user);
                 await _unitOfWork.CompleteAsync();
