@@ -15,10 +15,11 @@ builder.Services.AddInfrastructureIdentity(builder.Configuration);
 builder.Services.AddInfrastructurePersistence(builder.Configuration);
 builder.Services.AddApplicationLayer();
 
-// Registrar AutoMapper escaneando todos los Profiles del ensamblado de Application
+// Registrar AutoMapper escaneando todos los Profiles de los ensamblados de Application y Web
 builder.Services.AddAutoMapper(cfg =>
 {
     cfg.AddMaps(typeof(AccountProfile).Assembly);
+    cfg.AddMaps(typeof(LinkUpPro.Web.Mappings.AccountProfile).Assembly);
 });
 
 // Registrar validadores de FluentValidation

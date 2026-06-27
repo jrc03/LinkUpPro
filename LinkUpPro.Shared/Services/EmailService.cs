@@ -41,7 +41,7 @@ namespace LinkUpPro.Shared.Services
                 await client.ConnectAsync(_emailSettings.SmtpHost, _emailSettings.SmtpPort, secureOption);
 
                 if (_emailSettings.RequiresAuthentication)
-                    await client.AuthenticateAsync(_emailSettings.SmtpUser, _emailSettings.SmtpPass);
+                    await client.AuthenticateAsync(_emailSettings.SmtpUser, _emailSettings.SmtpPassword);
 
                 await client.SendAsync(message);
                 await client.DisconnectAsync(quit: true);

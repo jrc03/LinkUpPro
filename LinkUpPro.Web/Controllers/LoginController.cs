@@ -1,16 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
 using AutoMapper;
 using LinkUpPro.Application.DTOs.User;
 using LinkUpPro.Application.Interfaces;
-using LinkUpPro.Infrastructure.Identity.Entities;
 using LinkUpPro.Web.ViewModels.User;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 
 namespace LinkUpPro.Web.Controllers
 {
@@ -18,21 +10,24 @@ namespace LinkUpPro.Web.Controllers
     {
         private readonly IAccountService _accountService;
         private readonly IMapper _mapper;
-        private readonly UserManager<AppUser> _userManager;
 
-        public LoginController(IAccountService accountService, IMapper mapper, UserManager<AppUser> userManager)
+        public LoginController(IAccountService accountService, IMapper mapper)
         {
             _accountService = accountService;
             _mapper = mapper;
-            _userManager = userManager;
         }
 
         public async Task<IActionResult> Index()
         {
-            AppUser? userSession = await _userManager.GetUserAsync(User);
-            if (userSession is not null)
+
+            if (User.Identity?.IsAuthenticated == true)
             {
                 return RedirectToRoute(new { controller = "Home", action = "Index" });
+            }
+
+            if (Request.Query["inactivity"] == "true")
+            {
+                TempData["Error"] = "Su sesión finalizó por inactividad. Inicie sesión nuevamente para continuar.";
             }
 
             return View(new LoginViewModel() { UserName = "", Password = "" });
@@ -41,8 +36,7 @@ namespace LinkUpPro.Web.Controllers
         [HttpPost]
         public async Task<IActionResult> Login(LoginViewModel vm)
         {
-            AppUser? userSession = await _userManager.GetUserAsync(User);
-            if (userSession is not null)
+             if (User.Identity?.IsAuthenticated == true)
             {
                 return RedirectToRoute(new { controller = "Home", action = "Index" });
             }
@@ -50,16 +44,11 @@ namespace LinkUpPro.Web.Controllers
             if (!ModelState.IsValid)
             {
                 vm.Password = "";
-                return View("Index",vm);
+                return View("Index", vm);
             }
 
 
-            LoginResponseDto dto = await _accountService.AuthenticateAsync(new LoginDto()
-            {
-                UserName = vm.UserName,
-                Password = vm.Password,
-                RememberMe = vm.RememberMe
-            });
+            LoginResponseDto dto = await _accountService.AuthenticateAsync(_mapper.Map<LoginDto>(vm));
             if (dto.HasError)
             {
                 vm.Password = "";
@@ -72,12 +61,110 @@ namespace LinkUpPro.Web.Controllers
             }
         }
 
+        public async Task<IActionResult> Register()
+        {
+            return View(new RegisterUserViewModel() { Name = "", LastName = "", UserName = "", Phone = "", Password = "", ConfirmPassword = "", Email = "" });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Register(RegisterUserViewModel vm)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(vm);
+            }
+
+            RegisterUserDto dto = _mapper.Map<RegisterUserDto>(vm);
+            var origin = Request.Headers["Origin"].FirstOrDefault() ?? "";
+
+            using var stream = vm.ProfilePhoto?.OpenReadStream();
+            RegisterResponseDto? user = await _accountService.RegisterUser(dto, origin, stream, vm.ProfilePhoto?.FileName);
+
+            if (user.HasError)
+            {
+                ModelState.AddModelError(string.Empty, user.Error ?? "Ocurrió un error inesperado");
+                return View(vm);
+            }
+
+            TempData["Success"] = "Su cuenta fue creada correctamente. Hemos enviado un enlace de activación a su correo electrónico.";
+            return RedirectToAction("Index");
+        }
+
+        public async Task<IActionResult> ConfirmEmail(string userId, string token)
+        {
+            string response = await _accountService.ConfirmAccountAsync(userId, token);
+            return View("ConfirmEmail", response);
+        }
+
+        // ——— Reenviar activación ———
+        public IActionResult ResendEmail()
+        {
+            return View(new ResendEmailViewModel());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResendEmail(ResendEmailViewModel vm)
+        {
+            if (!ModelState.IsValid) return View(vm);
+
+            var origin = Request.Headers["Origin"].FirstOrDefault() ?? "";
+            var result = await _accountService.ResendActivationEmailAsync(vm.UserName, origin);
+
+            TempData["Success"] = result;
+            return RedirectToAction("Index");
+        }
+
+        // ——— Solicitar restablecimiento ———
+        public IActionResult ForgotPassword()
+        {
+            return View(new ForgotPasswordViewModel());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel vm)
+        {
+            if (!ModelState.IsValid) return View(vm);
+
+            var dto = _mapper.Map<ForgotPasswordRequestDto>(vm);
+            dto.Origin = Request.Headers["Origin"].FirstOrDefault() ?? "";
+            var result = await _accountService.ForgotPasswordAsync(dto);
+
+            TempData["Success"] = result.Message ?? "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un enlace para restablecer su contraseña.";
+            return RedirectToAction("Index");
+        }
+
+        // ——— Registrar nueva contraseña ———
+        public IActionResult ResetPassword(string userId, string token)
+        {
+            var vm = new ResetPasswordViewModel { UserId = userId, Token = token };
+            return View(vm);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel vm)
+        {
+            if (!ModelState.IsValid) return View(vm);
+
+            var result = await _accountService.ResetPasswordAsync(_mapper.Map<ResetPasswordRequestDto>(vm));
+
+            if (result.HasError)
+            {
+                ModelState.AddModelError(string.Empty, result.Error ?? "Error al restablecer la contraseña.");
+                return View(vm);
+            }
+
+            TempData["Success"] = "Su contraseña fue restablecida correctamente. Ya puede iniciar sesión.";
+            return RedirectToAction("Index");
+        }
+
         public async Task<IActionResult> Logout()
         {
             await _accountService.SignOutAsync();
-            return RedirectToRoute(new {controller = "Login", action = "Index"});
+            return RedirectToRoute(new { controller = "Login", action = "Index" });
+        }
+        public IActionResult AccessDenied()
+        {
+            return View();
         }
     }
-
-
 }
