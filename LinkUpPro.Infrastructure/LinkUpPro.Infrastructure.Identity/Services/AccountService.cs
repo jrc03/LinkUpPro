@@ -404,6 +404,20 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 .Select(u => u.Id)
                 .ToListAsync();
         }
+
+        public async Task<List<string>> SearchActiveUserIdsByUserNameAsync(string search)
+        {
+            if (string.IsNullOrWhiteSpace(search))
+                return new List<string>();
+
+            var term = search.Trim();
+            return await _userManager.Users
+                .Where(u => u.EmailConfirmed &&
+                            u.UserName != null &&
+                            u.UserName.Contains(term))
+                .Select(u => u.Id)
+                .ToListAsync();
+        }
         
         public async Task<Dictionary<string, string>> GetUsernamesAsync(IEnumerable<string> userIds)
         {
