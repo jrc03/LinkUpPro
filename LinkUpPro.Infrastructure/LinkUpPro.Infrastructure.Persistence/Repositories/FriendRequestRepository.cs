@@ -40,5 +40,27 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                 .AsNoTracking()
                 .ToListAsync();
         }
+
+        public async Task<FriendRequest?> GetByIdWithUsersAsync(Guid requestId)
+        {
+            return await _context.FriendRequests
+                .Include(r => r.Sender)
+                .Include(r => r.Receiver)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == requestId);
+        }
+
+        public async Task<IReadOnlyList<(string SenderId, string ReceiverId)>> GetPendingRequestPairsAsync(string userId)
+        {
+            var pairs = await _context.FriendRequests
+                .Where(r =>
+                    (r.SenderId == userId || r.ReceiverId == userId) &&
+                    r.Status == FriendRequestStatus.Pending)
+                .Select(r => new { r.SenderId, r.ReceiverId })
+                .AsNoTracking()
+                .ToListAsync();
+
+            return pairs.Select(r => (r.SenderId, r.ReceiverId)).ToList();
+        }
     }
 }
