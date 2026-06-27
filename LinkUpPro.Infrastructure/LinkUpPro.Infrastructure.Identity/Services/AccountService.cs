@@ -286,14 +286,10 @@ namespace LinkUpPro.Infrastructure.Identity.Services
                 response.Error = "Hubo un error inesperado";
                 return response;
             }
-            // mapping
-
+            response = _mapper.Map(user, response);
             response.Id = appUser.Id;
             response.Email = appUser.Email ?? "";
             response.UserName = appUser.UserName ?? "";
-            response.Name = user.Name;
-            response.LastName = user.LastName;
-            response.Phone = user.Phone;
             response.IsVerified = appUser.EmailConfirmed;
 
             return response;
@@ -380,16 +376,10 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             if (user is null)
                 return null;
 
-            UserGetDto dto = new()
-            {
-                Id = appUser.Id,
-                Email = appUser.Email ?? "",
-                UserName = appUser.UserName ?? "",
-                Name = user.Name,
-                LastName = user.LastName,
-                Phone = user.Phone,
-                ProfilePhoto = user.ProfilePhoto
-            };
+            var dto = _mapper.Map<UserGetDto>(user);
+            dto.Id = appUser.Id;
+            dto.Email = appUser.Email ?? "";
+            dto.UserName = appUser.UserName ?? "";
 
             return dto;
         }

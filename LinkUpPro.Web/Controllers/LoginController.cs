@@ -48,12 +48,7 @@ namespace LinkUpPro.Web.Controllers
             }
 
 
-            LoginResponseDto dto = await _accountService.AuthenticateAsync(new LoginDto()
-            {
-                UserName = vm.UserName,
-                Password = vm.Password,
-                RememberMe = vm.RememberMe
-            });
+            LoginResponseDto dto = await _accountService.AuthenticateAsync(_mapper.Map<LoginDto>(vm));
             if (dto.HasError)
             {
                 vm.Password = "";
@@ -130,8 +125,8 @@ namespace LinkUpPro.Web.Controllers
         {
             if (!ModelState.IsValid) return View(vm);
 
-            var origin = Request.Headers["Origin"].FirstOrDefault() ?? "";
-            var dto = new ForgotPasswordRequestDto { UserName = vm.UserName, Origin = origin };
+            var dto = _mapper.Map<ForgotPasswordRequestDto>(vm);
+            dto.Origin = Request.Headers["Origin"].FirstOrDefault() ?? "";
             var result = await _accountService.ForgotPasswordAsync(dto);
 
             TempData["Success"] = result.Message ?? "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un enlace para restablecer su contraseña.";
@@ -150,14 +145,7 @@ namespace LinkUpPro.Web.Controllers
         {
             if (!ModelState.IsValid) return View(vm);
 
-            var dto = new ResetPasswordRequestDto
-            {
-                Id = vm.UserId,
-                Token = vm.Token,
-                Password = vm.Password,
-                ConfirmPassword = vm.ConfirmPassword
-            };
-            var result = await _accountService.ResetPasswordAsync(dto);
+            var result = await _accountService.ResetPasswordAsync(_mapper.Map<ResetPasswordRequestDto>(vm));
 
             if (result.HasError)
             {

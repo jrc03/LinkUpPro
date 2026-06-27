@@ -1,3 +1,4 @@
+using AutoMapper;
 using LinkUpPro.Application.DTOs.User;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Web.ViewModels.Profile;
@@ -10,11 +11,14 @@ namespace LinkUpPro.Web.Controllers
     public class ProfileController : Controller
     {
         private readonly IAccountService _accountService;
+        private readonly IMapper _mapper;
 
         public ProfileController(
-            IAccountService accountService)
+            IAccountService accountService,
+            IMapper mapper)
         {
             _accountService = accountService;
+            _mapper = mapper;
         }
 
         public async Task<IActionResult> Index()
@@ -28,16 +32,7 @@ namespace LinkUpPro.Web.Controllers
             if (userDto is null)
                 return RedirectToAction("Index", "Home");
 
-            var vm = new ProfileViewModel
-            {
-                Id = userDto.Id,
-                Name = userDto.Name,
-                LastName = userDto.LastName,
-                UserName = userDto.UserName,
-                Email = userDto.Email,
-                Phone = userDto.Phone,
-                ProfilePhoto = userDto.ProfilePhoto
-            };
+            var vm = _mapper.Map<ProfileViewModel>(userDto);
 
             return View(vm);
         }
@@ -53,13 +48,7 @@ namespace LinkUpPro.Web.Controllers
             if (userDto is null)
                 return RedirectToAction("Index", "Home");
 
-            var vm = new EditProfileViewModel
-            {
-                Name = userDto.Name,
-                LastName = userDto.LastName,
-                Phone = userDto.Phone,
-                CurrentPhoto = userDto.ProfilePhoto
-            };
+            var vm = _mapper.Map<EditProfileViewModel>(userDto);
 
             return View(vm);
         }
