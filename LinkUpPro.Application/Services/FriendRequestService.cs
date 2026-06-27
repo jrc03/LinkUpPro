@@ -45,8 +45,9 @@ namespace LinkUpPro.Application.Services
             }
             else
             {
-                var (user1Id, user2Id) = OrderUserIds(request.SenderId, request.ReceiverId);
-                var frienship = new Friendship
+                // Corregido Baja #10: el orden canónico se centraliza en la entidad de dominio.
+                var (user1Id, user2Id) = FriendRequest.GetOrderedUserIds(request.SenderId, request.ReceiverId);
+                var friendship = new Friendship
                 {
                     Id = Guid.NewGuid(),
                     User1Id = user1Id,
@@ -55,8 +56,8 @@ namespace LinkUpPro.Application.Services
                     CreatedAt = now
                 };
 
-                await _friendshipRepository.AddAsync(frienship);
-                result = _mapper.Map<FriendshipDto>(frienship);
+                await _friendshipRepository.AddAsync(friendship);
+                result = _mapper.Map<FriendshipDto>(friendship);
             }
 
             await _unitOfWork.CompleteAsync();
@@ -88,6 +89,7 @@ namespace LinkUpPro.Application.Services
             if (request.SenderId != currentUserId) return false;
             if (request.Status is not (FriendRequestStatus.Accepted or FriendRequestStatus.Rejected)) return false;
             if (!request.SenderHistoryVisible) return false;
+            if (!await BothAccountsAreActiveAsync(request.SenderId, request.ReceiverId)) return false;
 
             request.SenderHistoryVisible = false;
             request.UpdatedAt = DateTime.UtcNow;
@@ -100,14 +102,55 @@ namespace LinkUpPro.Application.Services
         {
             var list = await _friendRequestRepository.GetPendingReceivedAsync(userId);
             list = await KeepRequestsWithActiveOtherUserAsync(list, userId);
-            return await MapRequestsWithMutualCountAsync(list, userId);
+            return await MapRequestsWithUserDataAsync(list, userId);
+        }
+
+        public async Task<FriendRequestDto?> GetPendingReceivedByIdAsync(Guid requestId, string currentUserId)
+        {
+            // Corregido Alta #4: se valida una solicitud específica sin cargar todas las pendientes.
+            var request = await _friendRequestRepository.GetByIdWithUsersAsync(requestId);
+            if (request is null) return null;
+            if (request.ReceiverId != currentUserId) return null;
+            if (request.Status != FriendRequestStatus.Pending) return null;
+            if (!await BothAccountsAreActiveAsync(request.SenderId, request.ReceiverId)) return null;
+
+            var mapped = await MapRequestsWithUserDataAsync(new[] { request }, currentUserId);
+            return mapped.FirstOrDefault();
+        }
+
+        public async Task<FriendRequestDto?> GetPendingSentByIdAsync(Guid requestId, string currentUserId)
+        {
+            // Corregido Alta #5: cancelar valida status pendiente directo en el service.
+            var request = await _friendRequestRepository.GetByIdWithUsersAsync(requestId);
+            if (request is null) return null;
+            if (request.SenderId != currentUserId) return null;
+            if (request.Status != FriendRequestStatus.Pending) return null;
+            if (!request.SenderHistoryVisible) return null;
+            if (!await BothAccountsAreActiveAsync(request.SenderId, request.ReceiverId)) return null;
+
+            var mapped = await MapRequestsWithUserDataAsync(new[] { request }, currentUserId);
+            return mapped.FirstOrDefault();
         }
 
         public async Task<IReadOnlyList<FriendRequestDto>> GetSentHistoryAsync(string userId)
         {
             var list = await _friendRequestRepository.GetSentHistoryAsync(userId);
             list = await KeepRequestsWithActiveOtherUserAsync(list, userId);
-            return await MapRequestsWithMutualCountAsync(list, userId);
+            return await MapRequestsWithUserDataAsync(list, userId);
+        }
+
+        public async Task<FriendRequestDto?> GetSentHistoryByIdAsync(Guid requestId, string currentUserId)
+        {
+            // Corregido Alta #5: eliminar historial valida la solicitud específica en Application.
+            var request = await _friendRequestRepository.GetByIdWithUsersAsync(requestId);
+            if (request is null) return null;
+            if (request.SenderId != currentUserId) return null;
+            if (request.Status is not (FriendRequestStatus.Accepted or FriendRequestStatus.Rejected)) return null;
+            if (!request.SenderHistoryVisible) return null;
+            if (!await BothAccountsAreActiveAsync(request.SenderId, request.ReceiverId)) return null;
+
+            var mapped = await MapRequestsWithUserDataAsync(new[] { request }, currentUserId);
+            return mapped.FirstOrDefault();
         }
 
         public async Task<bool> RejectRequestAsync(Guid requestId, string currentUserId)
@@ -160,20 +203,13 @@ namespace LinkUpPro.Application.Services
                 && await _accountService.IsAccountActiveAsync(userId2);
         }
 
-        private static (string User1Id, string User2Id) OrderUserIds(string userId1, string userId2)
-        {
-            return string.CompareOrdinal(userId1, userId2) <= 0
-                ? (userId1, userId2)
-                : (userId2, userId1);
-        }
-
         private async Task<IReadOnlyList<FriendRequest>> KeepRequestsWithActiveOtherUserAsync(IReadOnlyList<FriendRequest> requests, string currentUserId)
         {
             if (!requests.Any())
                 return requests;
 
             var otherUserIds = requests
-                .Select(r => r.SenderId == currentUserId ? r.ReceiverId : r.SenderId)
+                .Select(r => GetOtherUserId(r, currentUserId))
                 .Distinct()
                 .ToList();
 
@@ -181,15 +217,11 @@ namespace LinkUpPro.Application.Services
             var activeUserSet = new HashSet<string>(activeUserIds);
 
             return requests
-                .Where(r =>
-                {
-                    var otherUserId = r.SenderId == currentUserId ? r.ReceiverId : r.SenderId;
-                    return activeUserSet.Contains(otherUserId);
-                })
+                .Where(r => activeUserSet.Contains(GetOtherUserId(r, currentUserId)))
                 .ToList();
         }
 
-        private async Task<IReadOnlyList<FriendRequestDto>> MapRequestsWithMutualCountAsync(IReadOnlyList<FriendRequest> requests, string currentUserId)
+        private async Task<IReadOnlyList<FriendRequestDto>> MapRequestsWithUserDataAsync(IReadOnlyList<FriendRequest> requests, string currentUserId)
         {
             var result = _mapper.Map<List<FriendRequestDto>>(requests);
             if (!requests.Any())
@@ -198,19 +230,58 @@ namespace LinkUpPro.Application.Services
             var allUserIds = requests.SelectMany(r => new[] { r.SenderId, r.ReceiverId }).Distinct().ToList();
             var usernames = await _accountService.GetUsernamesAsync(allUserIds);
 
-            var targetUserIds = requests.Select(r => r.SenderId == currentUserId ? r.ReceiverId : r.SenderId).ToList();
-            var mutualCounts = await _friendshipRepository.GetMutualFriendsCountMapForAvailableUsersAsync(currentUserId, targetUserIds);
+            var targetUserIds = requests.Select(r => GetOtherUserId(r, currentUserId)).Distinct().ToList();
+            var mutualCounts = await GetMutualFriendsCountMapAsync(currentUserId, targetUserIds);
 
             for (var i = 0; i < requests.Count; i++)
             {
-                var req = requests[i];
-                result[i].SenderUserName = usernames.TryGetValue(req.SenderId, out var senderUN) ? senderUN : "";
-                result[i].ReceiverUserName = usernames.TryGetValue(req.ReceiverId, out var receiverUN) ? receiverUN : "";
-                var targetUserId = req.SenderId == currentUserId ? req.ReceiverId : req.SenderId;
+                var request = requests[i];
+                result[i].SenderUserName = usernames.TryGetValue(request.SenderId, out var senderUserName) ? senderUserName : string.Empty;
+                result[i].ReceiverUserName = usernames.TryGetValue(request.ReceiverId, out var receiverUserName) ? receiverUserName : string.Empty;
+
+                var targetUserId = GetOtherUserId(request, currentUserId);
                 result[i].MutualFriendsCount = mutualCounts.TryGetValue(targetUserId, out var count) ? count : 0;
             }
 
             return result;
+        }
+
+        private async Task<Dictionary<string, int>> GetMutualFriendsCountMapAsync(string currentUserId, IEnumerable<string> targetUserIds)
+        {
+            var targetIds = targetUserIds
+                .Where(id => !string.IsNullOrWhiteSpace(id) && id != currentUserId)
+                .Distinct()
+                .ToList();
+
+            var result = targetIds.ToDictionary(id => id, _ => 0);
+            if (!targetIds.Any())
+                return result;
+
+            var currentFriendIds = await _friendshipRepository.GetActiveFriendIdsAsync(currentUserId);
+            var activeCurrentFriendIds = await _accountService.GetActiveUserIdsAsync(currentFriendIds);
+            if (!activeCurrentFriendIds.Any())
+                return result;
+
+            var activeCurrentFriendSet = new HashSet<string>(activeCurrentFriendIds);
+            var targetSet = new HashSet<string>(targetIds);
+
+            var pairs = await _friendshipRepository.GetActiveFriendshipPairsBetweenUserSetsAsync(activeCurrentFriendIds, targetIds);
+
+            foreach (var pair in pairs)
+            {
+                if (targetSet.Contains(pair.User1Id) && activeCurrentFriendSet.Contains(pair.User2Id))
+                    result[pair.User1Id]++;
+
+                if (targetSet.Contains(pair.User2Id) && activeCurrentFriendSet.Contains(pair.User1Id))
+                    result[pair.User2Id]++;
+            }
+
+            return result;
+        }
+
+        private static string GetOtherUserId(FriendRequest request, string currentUserId)
+        {
+            return request.SenderId == currentUserId ? request.ReceiverId : request.SenderId;
         }
     }
 }
