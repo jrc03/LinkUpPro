@@ -29,6 +29,11 @@ namespace LinkUpPro.Web.Controllers
                 return RedirectToRoute(new { controller = "Home", action = "Index" });
             }
 
+            if (Request.Query["inactivity"] == "true")
+            {
+                TempData["Error"] = "Su sesión finalizó por inactividad. Inicie sesión nuevamente para continuar.";
+            }
+
             return View(new LoginViewModel() { UserName = "", Password = "" });
         }
 
@@ -99,6 +104,75 @@ namespace LinkUpPro.Web.Controllers
             string response = await _accountService.ConfirmAccountAsync(userId, token);
             return View("ConfirmEmail", response);
         }
+
+        // ——— Reenviar activación ———
+        public IActionResult ResendEmail()
+        {
+            return View(new ResendEmailViewModel());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResendEmail(ResendEmailViewModel vm)
+        {
+            if (!ModelState.IsValid) return View(vm);
+
+            var origin = Request.Headers["Origin"].FirstOrDefault() ?? "";
+            var result = await _accountService.ResendActivationEmailAsync(vm.UserName, origin);
+
+            TempData["Success"] = result;
+            return RedirectToAction("Index");
+        }
+
+        // ——— Solicitar restablecimiento ———
+        public IActionResult ForgotPassword()
+        {
+            return View(new ForgotPasswordViewModel());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel vm)
+        {
+            if (!ModelState.IsValid) return View(vm);
+
+            var origin = Request.Headers["Origin"].FirstOrDefault() ?? "";
+            var dto = new ForgotPasswordRequestDto { UserName = vm.UserName, Origin = origin };
+            var result = await _accountService.ForgotPasswordAsync(dto);
+
+            TempData["Success"] = result.Message ?? "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un enlace para restablecer su contraseña.";
+            return RedirectToAction("Index");
+        }
+
+        // ——— Registrar nueva contraseña ———
+        public IActionResult ResetPassword(string userId, string token)
+        {
+            var vm = new ResetPasswordViewModel { UserId = userId, Token = token };
+            return View(vm);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel vm)
+        {
+            if (!ModelState.IsValid) return View(vm);
+
+            var dto = new ResetPasswordRequestDto
+            {
+                Id = vm.UserId,
+                Token = vm.Token,
+                Password = vm.Password,
+                ConfirmPassword = vm.ConfirmPassword
+            };
+            var result = await _accountService.ResetPasswordAsync(dto);
+
+            if (result.HasError)
+            {
+                ModelState.AddModelError(string.Empty, result.Error ?? "Error al restablecer la contraseña.");
+                return View(vm);
+            }
+
+            TempData["Success"] = "Su contraseña fue restablecida correctamente. Ya puede iniciar sesión.";
+            return RedirectToAction("Index");
+        }
+
         public async Task<IActionResult> Logout()
         {
             await _accountService.SignOutAsync();

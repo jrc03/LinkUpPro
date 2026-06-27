@@ -15,6 +15,11 @@
             <div class="alert alert-success" role="alert">@successMsg</div>
         }
 
+        @if (TempData["Error"] is string errorMsg)
+        {
+            <div class="alert alert-danger" role="alert">@errorMsg</div>
+        }
+
         <form asp-action="Login" asp-controller="Login" method="post">
             @Html.AntiForgeryToken()
 
@@ -44,6 +49,7 @@
                 <div class="form-check">
                     <input asp-for="RememberMe" class="form-check-input" />
                     <label asp-for="RememberMe" class="form-check-label">Mantener Sesión Iniciada</label>
+                    <small class="text-muted d-block mt-1">Seleccione esta opción únicamente si está utilizando un dispositivo personal.</small>
                 </div>
 
                 <button type="submit" class="btn btn-info w-100 py-3 fw-bold text-white rounded-3 shadow-sm mt-2">
