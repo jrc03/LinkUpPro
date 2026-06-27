@@ -3,6 +3,8 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
+**/Images/
+
 # dotenv files
 .env
 
