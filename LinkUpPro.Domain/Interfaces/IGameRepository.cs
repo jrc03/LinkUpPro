@@ -1,4 +1,3 @@
-
 using LinkUpPro.Domain.Entities;
 
 namespace LinkUpPro.Domain.Interfaces
