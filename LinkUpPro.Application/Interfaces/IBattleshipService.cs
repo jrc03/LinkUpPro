@@ -4,7 +4,7 @@ namespace LinkUpPro.Application.Interfaces
 {
     public interface IBattleshipService
     {
-        Task<GameSummaryDto> CreateGameAsync(CreateGameDto dto);
+        Task<OperationResultDto<GameSummaryDto>> CreateGameAsync(CreateGameDto dto);
         Task<List<GameSummaryDto>> GetActiveGamesAsync(string userId);
         Task<GameDetailsDto?> GetGameDetailsAsync(Guid gameId, string userId);
         Task<OperationResultDto> PlaceShipAsync(PlaceShipDto dto);

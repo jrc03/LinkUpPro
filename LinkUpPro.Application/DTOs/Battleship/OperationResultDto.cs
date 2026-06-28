@@ -8,4 +8,9 @@ namespace LinkUpPro.Application.DTOs.Battleship
         public bool GameFinished { get; set; }
         public string? WinnerId { get; set; }
     }
+
+    public class OperationResultDto<T> : OperationResultDto
+    {
+        public T? Data { get; set; }
+    }
 }
