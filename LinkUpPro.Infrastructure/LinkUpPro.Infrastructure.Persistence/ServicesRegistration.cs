@@ -35,6 +35,7 @@ namespace LinkUpPro.Infrastructure.Persistence
 
             services.AddTransient<IFriendRequestRepository, FriendRequestRepository>();
             services.AddTransient<IFriendshipRepository, FriendshipRepository>();
+            services.AddTransient<IGameRepository, GameRepository>();
 
             services.AddTransient<IUnitOfWork, UnitOfWork>();
             services.AddTransient<IUserRepository, UserRepository>();
