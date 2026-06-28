@@ -32,7 +32,7 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="FriendRequest"
-                               asp-action="Index">Solicitudes</a>
+                               asp-action="Index">Solicitudes <span class="badge bg-primary">@await Component.InvokeAsync("FriendRequestBadge")</span></a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Profile"
