@@ -58,7 +58,8 @@ namespace LinkUpPro.Application.Services
             await _postRepository.AddAsync(post);
             await _unitOfWork.CompleteAsync();
 
-            return _mapper.Map<PostDto>(post);
+            var savedPost = await _postRepository.GetPostWithDetailsAsync(post.Id);
+            return _mapper.Map<PostDto>(savedPost);
         }
 
         public async Task<PostDto> UpdatePostAsync(string userId, Guid postId, UpdatePostDto dto, Stream? mediaStream = null, string? mediaFileName = null)
