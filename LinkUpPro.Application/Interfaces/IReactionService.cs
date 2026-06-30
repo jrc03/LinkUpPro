@@ -6,6 +6,6 @@ namespace LinkUpPro.Application.Interfaces
     {
         Task<ReactionDto?> SetReactionAsync(string userId, CreateReactionDto dto);
 Task RemoveReactionAsync(string userId, Guid postId);
-Task<Dictionary<Guid, string?>> GetUserReactionsAsync(string userId, IEnumerable<Guid> postIds);
+Task<Dictionary<Guid, string>> GetUserReactionsAsync(string userId, IEnumerable<Guid> postIds);
     }
 }

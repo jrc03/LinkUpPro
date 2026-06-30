@@ -11,7 +11,7 @@ namespace LinkUpPro.Application.Mappings
         {
             CreateMap<Reaction, ReactionDto>();
 
-            CreateMap<Reaction, CreateReactionDto>();
+            CreateMap<CreateReactionDto, Reaction>();
         }
     }
 }
