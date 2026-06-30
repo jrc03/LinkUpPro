@@ -14,6 +14,7 @@ namespace LinkUpPro.Application
             services.AddScoped<IReactionService, ReactionService>();
             services.AddScoped<IPostService, PostService>();
             services.AddScoped<ICommentService, CommentService>();
+            services.AddScoped<INotificationService, NotificationService>();
         }
     }
 }

@@ -3,6 +3,7 @@ using FluentValidation;
 using LinkUpPro.Application.DTOs.Comment;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
+using LinkUpPro.Domain.Enums;
 using LinkUpPro.Domain.Interfaces;
 
 namespace LinkUpPro.Application.Services
@@ -13,12 +14,13 @@ namespace LinkUpPro.Application.Services
         private readonly IPostRepository _postRepository;
         private readonly IPostService _postService;
         private readonly IFriendshipService _friendshipService;
+        private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
         private readonly AbstractValidator<CreateCommentDto> _createValidator;
         private readonly AbstractValidator<UpdateCommentDto> _updateValidator;
 
-        public CommentService(ICommentRepository commentRepository, IPostRepository postRepository, IUnitOfWork unitOfWork, IMapper mapper, AbstractValidator<CreateCommentDto> createValidator, AbstractValidator<UpdateCommentDto> updateValidator, IFriendshipService friendshipService, IPostService postService)
+        public CommentService(ICommentRepository commentRepository, IPostRepository postRepository, IUnitOfWork unitOfWork, IMapper mapper, AbstractValidator<CreateCommentDto> createValidator, AbstractValidator<UpdateCommentDto> updateValidator, IFriendshipService friendshipService, IPostService postService, INotificationService notificationService)
         {
             _commentRepository = commentRepository;
             _postRepository = postRepository;
@@ -28,6 +30,7 @@ namespace LinkUpPro.Application.Services
             _updateValidator = updateValidator;
             _friendshipService = friendshipService;
             _postService = postService;
+            _notificationService = notificationService;
         }
 
         public async Task<CommentDto> CreateCommentAsync(string userId, CreateCommentDto dto)
@@ -45,9 +48,10 @@ namespace LinkUpPro.Application.Services
             if (!await _postService.CanViewPostAsync(dto.PostId, userId))
                 throw new InvalidOperationException("No puedes comentar este post.");
 
+            Comment? parentComment = null;
             if (dto.ParentCommentId != null)
             {
-                var parentComment = await _commentRepository.GetById(dto.ParentCommentId.Value) ?? throw new InvalidOperationException("El comentario que intenta responder no existe");
+                parentComment = await _commentRepository.GetById(dto.ParentCommentId.Value) ?? throw new InvalidOperationException("El comentario que intenta responder no existe");
 
                 if (parentComment.PostId != dto.PostId)
                     throw new InvalidOperationException("El comentario no pertenece a esta publicación");
@@ -58,6 +62,17 @@ namespace LinkUpPro.Application.Services
 
             await _commentRepository.AddAsync(comment);
             await _unitOfWork.CompleteAsync();
+
+            if (dto.ParentCommentId is null)
+            {
+                await _notificationService.CreateNotificationAsync(
+                    NotificationType.Comment, userId, post.UserId, dto.PostId, null);
+            }
+            else
+            {
+                await _notificationService.CreateNotificationAsync(
+                    NotificationType.Reply, userId, parentComment!.UserId, dto.PostId, parentComment.Id);
+            }
 
             var savedComment = await _commentRepository.GetCommentWithUserAsync(comment.Id);
             return _mapper.Map<CommentDto>(savedComment);

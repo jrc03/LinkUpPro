@@ -3,6 +3,7 @@ using FluentValidation;
 using LinkUpPro.Application.DTOs.Reaction;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
+using LinkUpPro.Domain.Enums;
 using LinkUpPro.Domain.Interfaces;
 
 namespace LinkUpPro.Application.Services
@@ -13,16 +14,18 @@ namespace LinkUpPro.Application.Services
         private readonly IPostService _postService;
         private readonly IPostRepository _postRepository;
         private readonly IValidator<CreateReactionDto> _validator;
+        private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
 
-        public ReactionService(IReactionRepository reactionRepository, IValidator<CreateReactionDto> validator, IUnitOfWork unitOfWork, IPostService postService, IPostRepository postRepository, IMapper mapper)
+        public ReactionService(IReactionRepository reactionRepository, IValidator<CreateReactionDto> validator, IUnitOfWork unitOfWork, IPostService postService, IPostRepository postRepository, INotificationService notificationService, IMapper mapper)
         {
             _reactionRepository = reactionRepository;
             _validator = validator;
             _unitOfWork = unitOfWork;
             _postService = postService;
             _postRepository = postRepository;
+            _notificationService = notificationService;
             _mapper = mapper;
         }
 
@@ -49,6 +52,9 @@ namespace LinkUpPro.Application.Services
                 await _reactionRepository.UpdateAsync(existing.Id, existing);
                 await _unitOfWork.CompleteAsync();
 
+                await _notificationService.CreateNotificationAsync(
+                    NotificationType.Reaction, userId, post.UserId, dto.PostId, null);
+
                 return _mapper.Map<ReactionDto>(existing);
             }
 
@@ -57,6 +63,9 @@ namespace LinkUpPro.Application.Services
             reaction.UserId = userId;
             await _reactionRepository.AddAsync(reaction);
             await _unitOfWork.CompleteAsync();
+
+            await _notificationService.CreateNotificationAsync(
+                NotificationType.Reaction, userId, post.UserId, dto.PostId, null);
 
             return _mapper.Map<ReactionDto>(reaction);
         }
