@@ -2,7 +2,7 @@ using AutoMapper;
 using LinkUpPro.Application.DTOs.User;
 using LinkUpPro.Domain.Entities;
 
-namespace LinkUpPro.Application.Mappings.EntityToDto
+namespace LinkUpPro.Application.Mappings
 {
     public class AccountProfile : Profile
     {
