@@ -12,6 +12,9 @@ namespace LinkUpPro.Infrastructure.Persistence.EntitiesConfiguration
 
             builder.HasKey(x => x.Id);
 
+            builder.Property(x => x.RowVersion)
+                .IsRowVersion();
+
             // Enforce bidirectional active game uniqueness (no more than 1 active game between same two players)
             builder.Property<string>("OrderedPlayerPair")
                 .HasComputedColumnSql("CASE WHEN [CreatorId] < [OpponentId] THEN [CreatorId] + '_' + [OpponentId] ELSE [OpponentId] + '_' + [CreatorId] END", stored: true);
