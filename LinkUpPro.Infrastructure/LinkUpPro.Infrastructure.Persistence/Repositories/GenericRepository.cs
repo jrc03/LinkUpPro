@@ -50,6 +50,9 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
         public IQueryable<T> GetAll(bool trackChanges = false)
             => trackChanges ? Entities : Entities.AsNoTracking();
 
+        public async Task<IReadOnlyList<T>> GetAllAsync(bool trackChanges = false)
+            => await GetAll(trackChanges).ToListAsync();
+
         public async Task<T?> GetById(TKey id)
             => await Entities.FindAsync(id);
 

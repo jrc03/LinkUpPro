@@ -51,7 +51,7 @@ namespace LinkUpPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AttackerId");
 
-                    b.HasIndex("GameId", "Row", "Column")
+                    b.HasIndex("GameId", "AttackerId", "Row", "Column")
                         .IsUnique();
 
                     b.ToTable("Attacks", null, t =>
@@ -214,6 +214,12 @@ namespace LinkUpPro.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("nvarchar(450)")
                         .HasComputedColumnSql("CASE WHEN [CreatorId] < [OpponentId] THEN [CreatorId] + '_' + [OpponentId] ELSE [OpponentId] + '_' + [CreatorId] END", true);
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");

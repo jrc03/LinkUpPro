@@ -13,6 +13,7 @@ namespace LinkUpPro.Domain.Entities
         public DateTime? TurnStartedAt { get; set; }
         public string? WinnerId { get; set; }
         public DateTime? FinishedAt { get; set; }
+        public byte[] RowVersion { get; set; } = [];
 
         // Navigation properties
         public User Creator { get; set; } = null!;

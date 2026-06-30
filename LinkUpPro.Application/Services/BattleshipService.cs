@@ -30,14 +30,14 @@ namespace LinkUpPro.Application.Services
                 return new OperationResultDto
                 {
                     IsSuccess = false,
-                    Message = "La partida no está en fase de configuración."
+                    Message = "La partida ya no está en la fase de posicionamiento de barcos."
                 };
 
             if (!IsPlayerInGame(game, dto.PlayerId))
                 return new OperationResultDto
                 {
                     IsSuccess = false,
-                    Message = "El jugador no pertenece a esta partida."
+                    Message = "No perteneces a esta partida."
                 };
 
             int alreadyPlacedCount = game.Ships.Count(s =>
@@ -48,13 +48,13 @@ namespace LinkUpPro.Application.Services
             int allowedQuota = RequiredShipSizes.Count(size => size == dto.Size);
 
             if (allowedQuota == 0)
-                return new OperationResultDto { IsSuccess = false, Message = $"Tamaño de barco no válido: {dto.Size}." };
+                return new OperationResultDto { IsSuccess = false, Message = $"El barco de {dto.Size} posiciones no es válido para esta partida." };
 
             if (alreadyPlacedCount >= allowedQuota)
                 return new OperationResultDto
                 {
                     IsSuccess = false,
-                    Message = $"Ya has colocado la cantidad máxima permitida de barcos de tamaño {dto.Size}."
+                    Message = $"Ya posicionaste todos los barcos de {dto.Size} posiciones permitidos."
                 };
 
             List<(int Row, int Column)> positions;
@@ -79,7 +79,7 @@ namespace LinkUpPro.Application.Services
                     return new OperationResultDto
                     {
                         IsSuccess = false,
-                        Message = "El barco se sale de los límites del tablero (12x12)."
+                        Message = "La posición y dirección seleccionadas hacen que el barco quede fuera del tablero."
                     };
                 }
                 if (occupiedPositions.Any(op => op.Row == pos.Row && op.Column == pos.Column))
@@ -87,7 +87,7 @@ namespace LinkUpPro.Application.Services
                     return new OperationResultDto
                     {
                         IsSuccess = false,
-                        Message = "El barco se superpone con otro barco ya colocado."
+                        Message = "La posición y dirección seleccionadas hacen que el barco quede encima de otro barco."
                     };
                 }
             }
@@ -136,17 +136,237 @@ namespace LinkUpPro.Application.Services
             return new OperationResultDto
             {
                 IsSuccess = true,
-                Message = "Barco posicionado con éxito."
+                Message = "El barco fue posicionado correctamente."
             };
         }
-        public Task<AttackResultDto> AttackAsync(AttackCellDto dto)
+        public async Task<AttackResultDto> AttackAsync(AttackCellDto dto)
         {
-            throw new NotImplementedException();
+            var game = await _gameRepository.GetGameWithDetailsAsync(dto.GameId);
+
+            if (game is null) return new AttackResultDto
+            {
+                IsSuccess = false,
+                Message = "La partida no existe.",
+                Row = dto.Row,
+                Column = dto.Column
+            };
+
+            if (!IsPlayerInGame(game, dto.AttackerId)) return new AttackResultDto
+            {
+                IsSuccess = false,
+                Message = "No perteneces a esta partida.",
+                Row = dto.Row,
+                Column = dto.Column
+            };
+
+            var afkResult = await CheckInactivityAsync(dto.GameId);
+
+            if (afkResult.GameFinished)
+            {
+                return new AttackResultDto
+                {
+                    IsSuccess = false,
+                    Message = afkResult.Message,
+                    GameFinished = true,
+                    WinnerId = afkResult.WinnerId,
+                    Row = dto.Row,
+                    Column = dto.Column
+                };
+            }
+            else if (!afkResult.IsSuccess)
+            {
+                return new AttackResultDto
+                {
+                    IsSuccess = false,
+                    Message = afkResult.Message,
+                    Row = dto.Row,
+                    Column = dto.Column
+                };
+            }
+
+            if (game.Status != GameStatus.InBattle)
+                return new AttackResultDto
+                {
+                    IsSuccess = false,
+                    Message = "La partida aún no está en fase de ataque.",
+                    Row = dto.Row,
+                    Column = dto.Column
+                };
+
+            if (game.CurrentTurnPlayerId != dto.AttackerId)
+                return new AttackResultDto
+                {
+                    IsSuccess = false,
+                    Message = "No es tu turno de atacar.",
+                    Row = dto.Row,
+                    Column = dto.Column
+                };
+
+            if (!IsInsideBoard(dto.Row, dto.Column))
+                return new AttackResultDto
+                {
+                    IsSuccess = false,
+                    Message = "La celda seleccionada está fuera del tablero.",
+                    Row = dto.Row,
+                    Column = dto.Column
+                };
+
+            var alreadyAttacked = game.Attacks.Any(a =>
+                a.AttackerId == dto.AttackerId &&
+                a.Row == dto.Row &&
+                a.Column == dto.Column);
+
+            if (alreadyAttacked)
+            {
+                return new AttackResultDto
+                {
+                    IsSuccess = false,
+                    Message = "Ya realizaste un ataque en esa celda.",
+                    Row = dto.Row,
+                    Column = dto.Column
+                };
+            }
+
+            var opponentId = GetOpponentId(game, dto.AttackerId);
+
+            var targetPosition = game.Ships
+                .Where(s => s.PlayerId == opponentId)
+                .SelectMany(s => s.Positions)
+                .FirstOrDefault(p =>
+                    p.Row == dto.Row &&
+                     p.Column == dto.Column);
+
+            bool isHit = targetPosition is not null;
+
+            var attack = new Attack
+            {
+                Id = Guid.NewGuid(),
+                GameId = game.Id,
+                AttackerId = dto.AttackerId,
+                Row = dto.Row,
+                Column = dto.Column,
+                Result = isHit ? AttackResult.Hit : AttackResult.Miss
+            };
+
+            game.Attacks.Add(attack);
+            var gameFinished = false;
+            string? winnerId = null;
+
+            if (isHit)
+            {
+                targetPosition!.IsHit = true;
+
+                var targetShip = game.Ships.First(s => s.Id == targetPosition.ShipId);
+                targetShip.IsSunk = targetShip.Positions.All(p => p.IsHit);
+
+                bool allOpponentShipsSunk = game.Ships
+                    .Where(s => s.PlayerId == opponentId && s.IsPlaced)
+                    .All(s => s.IsSunk);
+
+                if (allOpponentShipsSunk)
+                {
+                    game.Status = GameStatus.Won;
+                    winnerId = dto.AttackerId;
+                    game.WinnerId = winnerId;
+                    game.FinishedAt = DateTime.UtcNow;
+                    game.CurrentTurnPlayerId = string.Empty;
+                    game.TurnStartedAt = null;
+                    gameFinished = true;
+                }
+            }
+
+            if (!gameFinished)
+            {
+                game.CurrentTurnPlayerId = opponentId;
+                game.TurnStartedAt = DateTime.UtcNow;
+            }
+
+            await _gameRepository.UpdateAsync(game.Id, game);
+            await _unitOfWork.CompleteAsync();
+
+            return new AttackResultDto
+            {
+                IsSuccess = true,
+                Message = gameFinished
+                    ? "Has hundido todos los barcos del oponente. Ganaste la partida."
+                    : isHit ? "Ataque acertado. La celda se marcó como impacto." : "Ataque fallido. La celda se marcó como agua.",
+                IsHit = isHit,
+                GameFinished = gameFinished,
+                WinnerId = winnerId,
+                Row = dto.Row,
+                Column = dto.Column
+            };
         }
 
-        public Task<OperationResultDto> CheckInactivityAsync(Guid gameId)
+        public async Task<OperationResultDto> CheckInactivityAsync(Guid gameId)
         {
-            throw new NotImplementedException();
+            var game = await _gameRepository.GetGameWithDetailsAsync(gameId);
+
+            if (game is null)
+            {
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "La partida no existe."
+                };
+            }
+
+            if (game.Status != GameStatus.InBattle)
+            {
+                return new OperationResultDto
+                {
+                    IsSuccess = true,
+                    Message = "La partida no está en fase de ataque; no hay abandono por inactividad que aplicar."
+                };
+            }
+
+            if (game.TurnStartedAt is null)
+            {
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "La partida no tiene un turno activo registrado."
+                };
+            }
+
+            if (!IsPlayerInGame(game, game.CurrentTurnPlayerId))
+            {
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "El turno actual no pertenece a un jugador de la partida."
+                };
+            }
+
+            var elapsedTime = DateTime.UtcNow - game.TurnStartedAt.Value;
+
+            if (elapsedTime < TimeSpan.FromHours(48))
+            {
+                return new OperationResultDto
+                {
+                    IsSuccess = true,
+                    Message = "La partida sigue activa."
+                };
+            }
+
+            var inactivePlayerId = game.CurrentTurnPlayerId;
+            var winnerId = GetOpponentId(game, inactivePlayerId);
+
+            game.Status = GameStatus.Abandoned;
+            game.WinnerId = winnerId;
+            game.FinishedAt = DateTime.UtcNow;
+            game.CurrentTurnPlayerId = string.Empty;
+            game.TurnStartedAt = null;
+
+            await _unitOfWork.CompleteAsync();
+
+            return new OperationResultDto
+            {
+                IsSuccess = true,
+                Message = "La partida finalizó por abandono. Transcurrieron 48 horas sin realizar un ataque válido.",
+                GameFinished = true,
+                WinnerId = winnerId
+            };
         }
 
         public async Task<OperationResultDto<GameSummaryDto>> CreateGameAsync(CreateGameDto dto)
@@ -156,7 +376,7 @@ namespace LinkUpPro.Application.Services
                 return new OperationResultDto<GameSummaryDto>
                 {
                     IsSuccess = false,
-                    Message = "Debes seleccionar un jugador válido para crear la partida."
+                    Message = "Debes seleccionar un amigo para iniciar la partida."
                 };
             }
 
@@ -165,7 +385,7 @@ namespace LinkUpPro.Application.Services
                 return new OperationResultDto<GameSummaryDto>
                 {
                     IsSuccess = false,
-                    Message = "No puedes crear una partida contra ti mismo."
+                    Message = "No puedes iniciar una partida contigo mismo."
                 };
             }
 
@@ -175,7 +395,7 @@ namespace LinkUpPro.Application.Services
                 return new OperationResultDto<GameSummaryDto>
                 {
                     IsSuccess = false,
-                    Message = "Solo puedes crear partidas con amigos activos."
+                    Message = "Solo puedes iniciar partidas con amigos activos."
                 };
             }
 
@@ -185,7 +405,7 @@ namespace LinkUpPro.Application.Services
                 return new OperationResultDto<GameSummaryDto>
                 {
                     IsSuccess = false,
-                    Message = "Ya existe una partida activa entre estos dos jugadores."
+                    Message = "Ya existe una partida activa con este amigo."
                 };
             }
 
@@ -218,7 +438,7 @@ namespace LinkUpPro.Application.Services
             return new OperationResultDto<GameSummaryDto>
             {
                 IsSuccess = true,
-                Message = "Partida creada correctamente.",
+                Message = "La partida fue iniciada correctamente.",
                 Data = _mapper.Map<GameSummaryDto>(createdGame)
             };
 
@@ -254,10 +474,66 @@ namespace LinkUpPro.Application.Services
             return details;
         }
 
-
-        public Task<OperationResultDto> SurrenderAsync(Guid gameId, string playerId)
+        public async Task<List<GameSummaryDto>> GetFinishedGamesAsync(string userId)
         {
-            throw new NotImplementedException();
+            if (string.IsNullOrWhiteSpace(userId))
+                return new List<GameSummaryDto>();
+
+            var games = await _gameRepository.GetGameHistoryForUserAsync(userId);
+
+            return _mapper.Map<List<GameSummaryDto>>(games);
+        }
+        public async Task<OperationResultDto> SurrenderAsync(Guid gameId, string playerId)
+        {
+            var game = await _gameRepository.GetGameWithDetailsAsync(gameId);
+
+            if (game is null)
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "La partida no existe."
+                };
+
+            if (!IsPlayerInGame(game, playerId))
+            {
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "No perteneces a esta partida."
+                };
+            }
+
+            if (IsFinished(game))
+            {
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "La partida ya finalizó.",
+                    GameFinished = true,
+                    WinnerId = game.WinnerId
+                };
+            }
+
+            var winnerId = GetOpponentId(game, playerId);
+
+            game.Status = GameStatus.Surrendered;
+            game.WinnerId = winnerId;
+            game.FinishedAt = DateTime.UtcNow;
+            game.CurrentTurnPlayerId = string.Empty;
+            game.TurnStartedAt = null;
+
+
+            await _unitOfWork.CompleteAsync();
+
+            return new OperationResultDto
+            {
+                IsSuccess = true,
+                Message = "Te rendiste. La partida finalizó y el oponente fue declarado ganador.",
+                GameFinished = true,
+                WinnerId = winnerId
+            };
+
+
         }
 
 
@@ -327,6 +603,13 @@ namespace LinkUpPro.Application.Services
         private static bool HasPlacedFullFleet(Game game, string playerId)
         {
             return game.Ships.Count(s => s.PlayerId == playerId && s.IsPlaced) == RequiredShipSizes.Length;
+        }
+
+        private static bool IsFinished(Game game)
+        {
+            return game.Status == GameStatus.Won ||
+                   game.Status == GameStatus.Surrendered ||
+                   game.Status == GameStatus.Abandoned;
         }
 
         private static List<BoardCellDto> BuildBoard(Game game, string boardOwnerId, bool revealShips)

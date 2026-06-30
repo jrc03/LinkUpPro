@@ -1,6 +1,5 @@
 using LinkUpPro.Domain.Interfaces;
 using LinkUpPro.Infrastructure.Persistence.Context;
-using Microsoft.EntityFrameworkCore;
 
 namespace LinkUpPro.Infrastructure.Persistence.Repositories
 {
