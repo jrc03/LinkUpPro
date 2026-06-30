@@ -16,8 +16,8 @@ namespace LinkUpPro.Infrastructure.Persistence.EntitiesConfiguration
 
             builder.HasKey(x => x.Id);
 
-            // Prevent duplicate attacks on the same coordinates within a game
-            builder.HasIndex(x => new { x.GameId, x.Row, x.Column })
+            // Prevent the same player from attacking the same coordinates twice in a game
+            builder.HasIndex(x => new { x.GameId, x.AttackerId, x.Row, x.Column })
                 .IsUnique();
 
             // Relationships
