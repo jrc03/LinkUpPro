@@ -1,0 +1,374 @@
+using AutoMapper;
+using LinkUpPro.Application.DTOs.Battleship;
+using LinkUpPro.Application.Interfaces;
+using LinkUpPro.Domain.Entities;
+using LinkUpPro.Domain.Enums;
+using LinkUpPro.Domain.Interfaces;
+
+namespace LinkUpPro.Application.Services
+{
+    public class BattleshipService(IUnitOfWork unitOfWork, IGameRepository gameRepository, IFriendshipRepository friendshipRepository, IMapper mapper) : IBattleshipService
+    {
+        private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IGameRepository _gameRepository = gameRepository;
+        private readonly IFriendshipRepository _friendshipRepository = friendshipRepository;
+        private readonly IMapper _mapper = mapper;
+        private const int BoardSize = 12;
+        private static readonly int[] RequiredShipSizes = [2, 3, 3, 4, 5];
+
+        public async Task<OperationResultDto> PlaceShipAsync(PlaceShipDto dto)
+        {
+            var game = await _gameRepository.GetGameWithDetailsAsync(dto.GameId);
+            if (game is null)
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "La partida no existe."
+                };
+
+            if (game.Status != GameStatus.SettingUp)
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "La partida no está en fase de configuración."
+                };
+
+            if (!IsPlayerInGame(game, dto.PlayerId))
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "El jugador no pertenece a esta partida."
+                };
+
+            int alreadyPlacedCount = game.Ships.Count(s =>
+                s.PlayerId == dto.PlayerId &&
+                s.Size == dto.Size &&
+                s.IsPlaced);
+
+            int allowedQuota = RequiredShipSizes.Count(size => size == dto.Size);
+
+            if (allowedQuota == 0)
+                return new OperationResultDto { IsSuccess = false, Message = $"Tamaño de barco no válido: {dto.Size}." };
+
+            if (alreadyPlacedCount >= allowedQuota)
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = $"Ya has colocado la cantidad máxima permitida de barcos de tamaño {dto.Size}."
+                };
+
+            List<(int Row, int Column)> positions;
+            try
+            {
+                positions = CalculatePositions(dto.StartRow, dto.StartColumn, dto.Size, dto.Direction);
+            }
+            catch (ArgumentException ex)
+            {
+                return new OperationResultDto { IsSuccess = false, Message = ex.Message };
+            }
+
+            var occupiedPositions = game.Ships
+                .Where(s => s.PlayerId == dto.PlayerId)
+                .SelectMany(s => s.Positions)
+                .ToList();
+
+            foreach (var pos in positions)
+            {
+                if (!IsInsideBoard(pos.Row, pos.Column))
+                {
+                    return new OperationResultDto
+                    {
+                        IsSuccess = false,
+                        Message = "El barco se sale de los límites del tablero (12x12)."
+                    };
+                }
+                if (occupiedPositions.Any(op => op.Row == pos.Row && op.Column == pos.Column))
+                {
+                    return new OperationResultDto
+                    {
+                        IsSuccess = false,
+                        Message = "El barco se superpone con otro barco ya colocado."
+                    };
+                }
+            }
+
+            var shipId = Guid.NewGuid();
+
+            var newShip = new Ship
+            {
+                Id = shipId,
+                GameId = game.Id,
+                PlayerId = dto.PlayerId,
+                Size = dto.Size,
+                IsPlaced = true,
+                IsSunk = false
+            };
+
+            foreach (var pos in positions)
+            {
+                newShip.Positions.Add(new ShipPosition
+                {
+                    Id = Guid.NewGuid(),
+                    GameId = game.Id,
+                    ShipId = shipId,
+                    PlayerId = dto.PlayerId,
+                    Row = pos.Row,
+                    Column = pos.Column,
+                    IsHit = false
+                });
+            }
+
+            game.Ships.Add(newShip);
+
+            int creatorShipsCount = game.Ships.Count(s => s.PlayerId == game.CreatorId && s.IsPlaced);
+            int opponentShipsCount = game.Ships.Count(s => s.PlayerId == game.OpponentId && s.IsPlaced);
+
+            if (creatorShipsCount == 5 && opponentShipsCount == 5)
+            {
+                game.Status = GameStatus.InBattle;
+                game.CurrentTurnPlayerId = game.CreatorId;
+                game.TurnStartedAt = DateTime.UtcNow;
+            }
+
+            await _gameRepository.UpdateAsync(game.Id, game);
+            await _unitOfWork.CompleteAsync();
+
+            return new OperationResultDto
+            {
+                IsSuccess = true,
+                Message = "Barco posicionado con éxito."
+            };
+        }
+        public Task<AttackResultDto> AttackAsync(AttackCellDto dto)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<OperationResultDto> CheckInactivityAsync(Guid gameId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public async Task<OperationResultDto<GameSummaryDto>> CreateGameAsync(CreateGameDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.CreatorId) || string.IsNullOrWhiteSpace(dto.OpponentId))
+            {
+                return new OperationResultDto<GameSummaryDto>
+                {
+                    IsSuccess = false,
+                    Message = "Debes seleccionar un jugador válido para crear la partida."
+                };
+            }
+
+            if (dto.CreatorId == dto.OpponentId)
+            {
+                return new OperationResultDto<GameSummaryDto>
+                {
+                    IsSuccess = false,
+                    Message = "No puedes crear una partida contra ti mismo."
+                };
+            }
+
+            var areFriends = await _friendshipRepository.AreFriendsActiveAsync(dto.CreatorId, dto.OpponentId);
+            if (!areFriends)
+            {
+                return new OperationResultDto<GameSummaryDto>
+                {
+                    IsSuccess = false,
+                    Message = "Solo puedes crear partidas con amigos activos."
+                };
+            }
+
+            var hasActiveGame = await _gameRepository.HasActiveGameBetweenUsersAsync(dto.CreatorId, dto.OpponentId);
+            if (hasActiveGame)
+            {
+                return new OperationResultDto<GameSummaryDto>
+                {
+                    IsSuccess = false,
+                    Message = "Ya existe una partida activa entre estos dos jugadores."
+                };
+            }
+
+            var game = new Game
+            {
+                Id = Guid.NewGuid(),
+                CreatorId = dto.CreatorId,
+                OpponentId = dto.OpponentId,
+                Status = GameStatus.SettingUp,
+                CurrentTurnPlayerId = string.Empty,
+                TurnStartedAt = null,
+                WinnerId = null,
+                FinishedAt = null
+            };
+
+            await _gameRepository.AddAsync(game);
+            await _unitOfWork.CompleteAsync();
+
+            var createdGame = await _gameRepository.GetGameWithDetailsAsync(game.Id);
+
+            if (createdGame is null)
+            {
+                return new OperationResultDto<GameSummaryDto>
+                {
+                    IsSuccess = false,
+                    Message = "La partida fue creada, pero no se pudo cargar su información."
+                };
+            }
+
+            return new OperationResultDto<GameSummaryDto>
+            {
+                IsSuccess = true,
+                Message = "Partida creada correctamente.",
+                Data = _mapper.Map<GameSummaryDto>(createdGame)
+            };
+
+        }
+
+        public async Task<List<GameSummaryDto>> GetActiveGamesAsync(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return new List<GameSummaryDto>();
+
+            var games = await _gameRepository.GetActiveGamesForUserAsync(userId);
+            return _mapper.Map<List<GameSummaryDto>>(games);
+        }
+
+        public async Task<GameDetailsDto?> GetGameDetailsAsync(Guid gameId, string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return null;
+
+            var game = await _gameRepository.GetGameWithDetailsAsync(gameId);
+
+            if (game is null || !IsPlayerInGame(game, userId))
+                return null;
+
+            var opponentId = GetOpponentId(game, userId);
+            var details = _mapper.Map<GameDetailsDto>(game);
+
+            details.CurrentUserHasPlacedAllShips = HasPlacedFullFleet(game, userId);
+            details.OpponentHasPlacedAllShips = HasPlacedFullFleet(game, opponentId);
+            details.OwnBoard = BuildBoard(game, boardOwnerId: userId, revealShips: true);
+            details.OpponentBoard = BuildBoard(game, boardOwnerId: opponentId, revealShips: false);
+
+            return details;
+        }
+
+
+        public Task<OperationResultDto> SurrenderAsync(Guid gameId, string playerId)
+        {
+            throw new NotImplementedException();
+        }
+
+
+        #region Helpers
+        private List<(int Row, int Column)> CalculatePositions(
+            int startRow,
+            int startColumn,
+            int size,
+            string direction)
+        {
+            var positions = new List<(int Row, int Column)>();
+
+            for (int i = 0; i < size; i++)
+            {
+                var row = startRow;
+                var column = startColumn;
+
+                switch (direction)
+                {
+                    case "Up":
+                        row = startRow - i;
+                        break;
+
+                    case "Down":
+                        row = startRow + i;
+                        break;
+
+                    case "Left":
+                        column = startColumn - i;
+                        break;
+
+                    case "Right":
+                        column = startColumn + i;
+                        break;
+
+                    default:
+                        throw new ArgumentException("Dirección inválida.");
+                }
+
+                positions.Add((row, column));
+            }
+
+            return positions;
+        }
+
+        private static bool IsInsideBoard(int row, int column)
+        {
+            return row >= 1 &&
+                row <= BoardSize &&
+                column >= 1 &&
+                column <= BoardSize;
+        }
+
+        private static string GetOpponentId(Game game, string playerId)
+        {
+            return game.CreatorId == playerId
+                ? game.OpponentId
+                : game.CreatorId;
+        }
+
+        private static bool IsPlayerInGame(Game game, string playerId)
+        {
+            return game.CreatorId == playerId ||
+                   game.OpponentId == playerId;
+        }
+
+        private static bool HasPlacedFullFleet(Game game, string playerId)
+        {
+            return game.Ships.Count(s => s.PlayerId == playerId && s.IsPlaced) == RequiredShipSizes.Length;
+        }
+
+        private static List<BoardCellDto> BuildBoard(Game game, string boardOwnerId, bool revealShips)
+        {
+            var attackerId = GetOpponentId(game, boardOwnerId);
+            var shipPositions = game.Ships
+                .Where(s => s.PlayerId == boardOwnerId)
+                .SelectMany(s => s.Positions)
+                .ToList();
+
+            var attacks = game.Attacks
+                .Where(a => a.AttackerId == attackerId)
+                .ToList();
+
+            var board = new List<BoardCellDto>();
+
+            for (int row = 1; row <= BoardSize; row++)
+            {
+                for (int column = 1; column <= BoardSize; column++)
+                {
+                    var shipPosition = shipPositions.FirstOrDefault(p =>
+                        p.Row == row &&
+                        p.Column == column);
+
+                    var attack = attacks.FirstOrDefault(a =>
+                        a.Row == row &&
+                        a.Column == column);
+
+                    board.Add(new BoardCellDto
+                    {
+                        Row = row,
+                        Column = column,
+                        HasShip = revealShips && shipPosition is not null,
+                        IsHit = shipPosition?.IsHit ?? false,
+                        WasAttacked = attack is not null,
+                        AttackResult = attack?.Result.ToString()
+                    });
+                }
+            }
+
+            return board;
+        }
+        #endregion
+    }
+}
