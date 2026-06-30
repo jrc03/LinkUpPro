@@ -11,6 +11,9 @@ namespace LinkUpPro.Application
             // Registro de los servicios de negocio específicos como Scoped
             services.AddScoped<IFriendRequestService, FriendRequestService>();
             services.AddScoped<IFriendshipService, FriendshipService>();
+            services.AddScoped<IReactionService, ReactionService>();
+            services.AddScoped<IPostService, PostService>();
+            services.AddScoped<ICommentService, CommentService>();
         }
     }
 }
