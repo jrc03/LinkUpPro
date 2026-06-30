@@ -1,9 +1,100 @@
+@model HomeViewModel
 @{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Inicio";
     Layout = "_LayoutAuthenticated";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="text-dark mb-0">Mis Publicaciones</h3>
+        <a asp-controller="Post" asp-action="Create" class="btn btn-primary">Crear Publicación</a>
+    </div>
+
+    @if (TempData["Success"] is string successMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] is string errorMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <p class="mb-0">@error.ErrorMessage</p>
+            }
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body">
+            <form method="post" asp-action="Index">
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <input type="text" name="SearchText" class="form-control"
+                               placeholder="Buscar por texto..." value="@Model.Filter.SearchText" />
+                    </div>
+                    <div class="col-md-2">
+                        <select name="ContentType" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="Image" selected="@(Model.Filter.ContentType == "Image")">Imagen</option>
+                            <option value="YouTubeVideo" selected="@(Model.Filter.ContentType == "YouTubeVideo")">Video de YouTube</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" name="DateFrom" class="form-control"
+                               value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" placeholder="Fecha desde" />
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" name="DateTo" class="form-control"
+                               value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" placeholder="Fecha hasta" />
+                    </div>
+                    <div class="col-md-2">
+                        <select name="IsEdited" class="form-select">
+                            <option value="">Todas</option>
+                            <option value="Editadas" selected="@(Model.Filter.IsEdited == "Editadas")">Editadas</option>
+                            <option value="No editadas" selected="@(Model.Filter.IsEdited == "No editadas")">No editadas</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Limpiar filtros</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (!Model.Posts.Any() && Model.Filter.SearchText != null)
+    {
+        <div class="text-center p-5 text-muted">
+            <p class="mb-0">No se encontraron publicaciones que coincidan con los criterios seleccionados.</p>
+        </div>
+    }
+    else if (!Model.Posts.Any())
+    {
+        <div class="text-center p-5 text-muted">
+            <i class="bi bi-journal-richtext fs-1 text-primary d-block mb-3"></i>
+            <p class="mb-0">Todavía no ha realizado ninguna publicación.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var post in Model.Posts)
+        {
+            <partial name="_PostCard" model="post" />
+        }
+    }
 </div>

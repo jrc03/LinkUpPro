@@ -1,0 +1,74 @@
+@model NotificationIndexViewModel
+@{
+    ViewData["Title"] = "Notificaciones";
+    Layout = "_LayoutAuthenticated";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="text-dark mb-0">Notificaciones</h3>
+
+        @if (Model.Notifications.Any(n => !n.IsRead))
+        {
+            <form asp-action="MarkAllAsRead" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-primary btn-sm">Marcar todas como leídas</button>
+            </form>
+        }
+    </div>
+
+    @if (!Model.Notifications.Any())
+    {
+        <div class="text-center p-5 text-muted">
+            <p class="mb-0">No tiene notificaciones.</p>
+        </div>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var notif in Model.Notifications)
+            {
+                <div class="list-group-item list-group-item-action @(notif.IsRead ? "" : "bg-light border-primary")">
+                    <div class="d-flex align-items-start gap-3">
+                        <img src="@(string.IsNullOrEmpty(notif.TriggerUserPhoto)
+                            ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(notif.TriggerUserName)}&background=0d6efd&color=fff"
+                            : notif.TriggerUserPhoto)"
+                             class="rounded-circle border flex-shrink-0"
+                             style="width: 48px; height: 48px; object-fit: cover;"
+                             alt="@notif.TriggerUserName" />
+
+                        <div class="flex-grow-1">
+                            <p class="mb-1">@notif.Description</p>
+                            <small class="text-muted">@notif.CreatedAt.ToString("g")</small>
+                        </div>
+
+                        <div class="d-flex flex-column gap-1 flex-shrink-0">
+                            @if (notif.ContentAvailable)
+                            {
+                                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm"
+                                   asp-fragment="post-@notif.PostId">
+                                    Ver publicación
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="small text-danger" style="max-width: 150px; text-align: right;">
+                                    El contenido relacionado con esta notificación ya no se encuentra disponible.
+                                </span>
+                            }
+
+                            @if (!notif.IsRead)
+                            {
+                                <form asp-action="MarkAsRead" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@notif.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Marcar como leída</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

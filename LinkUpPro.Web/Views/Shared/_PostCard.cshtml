@@ -1,0 +1,136 @@
+@model PostViewModel
+@{
+    var currentUserId = ViewBag.CurrentUserId as string;
+}
+
+<div class="card border-light shadow-sm mb-4" id="post-@Model.Id">
+    <div class="card-body">
+        <div class="d-flex align-items-center mb-3">
+            <img src="@(string.IsNullOrEmpty(Model.UserPhoto)
+                ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(Model.UserName)}&background=0d6efd&color=fff"
+                : Model.UserPhoto)"
+                 class="rounded-circle border me-2"
+                 style="width: 40px; height: 40px; object-fit: cover;"
+                 alt="@Model.UserName" />
+            <div>
+                <strong class="text-dark">@Model.UserName</strong>
+                <small class="text-muted d-block">@Model.CreatedAt.ToString("g")</small>
+            </div>
+            @if (Model.IsEdited)
+            {
+                <span class="badge bg-warning text-dark ms-auto">Editada</span>
+            }
+        </div>
+
+        <p class="card-text mb-3">@Model.Content</p>
+
+        @if (Model.ContentType == "Image" && !string.IsNullOrEmpty(Model.MediaUrl))
+        {
+            <img src="@Model.MediaUrl" alt="Imagen de la publicación"
+                 class="img-fluid rounded mb-3" style="max-height: 400px; object-fit: cover;" />
+        }
+        else if (Model.ContentType == "YouTubeVideo" && !string.IsNullOrEmpty(Model.YouTubeEmbedUrl))
+        {
+            <div class="ratio ratio-16x9 mb-3">
+                <iframe src="@Model.YouTubeEmbedUrl"
+                        allowfullscreen
+                        title="Video de YouTube"></iframe>
+            </div>
+        }
+
+        <div class="d-flex gap-3 mb-3">
+            <span class="badge bg-info text-dark">
+                @(Model.Privacy == "OnlyFriends" ? "Solo amigos" : "Solo yo")
+            </span>
+            <span class="badge @(Model.AllowComments ? "bg-success" : "bg-secondary")">
+                @(Model.AllowComments ? "Comentarios activados" : "Comentarios desactivados")
+            </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+            @if (Model.CurrentUserReaction == "Like")
+            {
+                <span class="text-primary fw-semibold me-1">Tu reacción: Me gusta</span>
+                <form asp-controller="Reaction" asp-action="Set" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PostId" value="@Model.Id" />
+                    <input type="hidden" name="Type" value="Dislike" />
+                    <button type="submit" class="btn btn-outline-danger btn-sm">No me gusta (@Model.DislikeCount)</button>
+                </form>
+                <form asp-controller="Reaction" asp-action="Remove" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="postId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Eliminar reacción</button>
+                </form>
+            }
+            else if (Model.CurrentUserReaction == "Dislike")
+            {
+                <span class="text-danger fw-semibold me-1">Tu reacción: No me gusta</span>
+                <form asp-controller="Reaction" asp-action="Set" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PostId" value="@Model.Id" />
+                    <input type="hidden" name="Type" value="Like" />
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Me gusta (@Model.LikeCount)</button>
+                </form>
+                <form asp-controller="Reaction" asp-action="Remove" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="postId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Eliminar reacción</button>
+                </form>
+            }
+            else
+            {
+                <form asp-controller="Reaction" asp-action="Set" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PostId" value="@Model.Id" />
+                    <input type="hidden" name="Type" value="Like" />
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Me gusta (@Model.LikeCount)</button>
+                </form>
+                <form asp-controller="Reaction" asp-action="Set" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PostId" value="@Model.Id" />
+                    <input type="hidden" name="Type" value="Dislike" />
+                    <button type="submit" class="btn btn-outline-danger btn-sm">No me gusta (@Model.DislikeCount)</button>
+                </form>
+            }
+        </div>
+
+        @if (Model.AllowComments)
+        {
+            <div class="mb-3">
+                <form asp-controller="Comment" asp-action="Create" method="post" class="d-flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PostId" value="@Model.Id" />
+                    <input type="text" name="Content" class="form-control form-control-sm"
+                           placeholder="Escribe un comentario..." maxlength="500" required />
+                    <button type="submit" class="btn btn-primary btn-sm">Comentar</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small mb-3">Los comentarios están desactivados para esta publicación.</p>
+        }
+
+        @if (Model.Comments?.Any() == true)
+        {
+            <div class="mt-3">
+                @foreach (var comment in Model.Comments)
+                {
+                    <partial name="_CommentItem" model="comment"
+                             view-data='new ViewDataDictionary(ViewData) { ["depth"] = 0, ["postAllowComments"] = Model.AllowComments }' />
+                }
+            </div>
+        }
+
+        @if (Model.UserId == currentUserId)
+        {
+            <div class="d-flex gap-2 mt-3 pt-3 border-top">
+                <a asp-controller="Post" asp-action="Edit" asp-route-id="@Model.Id"
+                   class="btn btn-outline-primary btn-sm">Editar</a>
+                <a asp-controller="Post" asp-action="Delete" asp-route-id="@Model.Id"
+                   class="btn btn-outline-danger btn-sm">Eliminar</a>
+            </div>
+        }
+    </div>
+</div>
