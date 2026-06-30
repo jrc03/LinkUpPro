@@ -13,7 +13,7 @@ namespace LinkUpPro.Application.Validators.Helpers
             if (string.IsNullOrWhiteSpace(url))
                 return false;
 
-            var pattern = @"^(https?\:\/\/)?(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w\-]{11}$";
+            var pattern = @"^(https?\:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|embed\/)|youtu\.be\/)[\w\-]{11}$";
             return Regex.IsMatch(url, pattern);
         }
     }

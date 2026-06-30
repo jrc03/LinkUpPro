@@ -17,10 +17,10 @@ namespace LinkUpPro.Application.Services
         private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
-        private readonly AbstractValidator<CreateCommentDto> _createValidator;
-        private readonly AbstractValidator<UpdateCommentDto> _updateValidator;
+        private readonly IValidator<CreateCommentDto> _createValidator;
+        private readonly IValidator<UpdateCommentDto> _updateValidator;
 
-        public CommentService(ICommentRepository commentRepository, IPostRepository postRepository, IUnitOfWork unitOfWork, IMapper mapper, AbstractValidator<CreateCommentDto> createValidator, AbstractValidator<UpdateCommentDto> updateValidator, IFriendshipService friendshipService, IPostService postService, INotificationService notificationService)
+        public CommentService(ICommentRepository commentRepository, IPostRepository postRepository, IUnitOfWork unitOfWork, IMapper mapper, IValidator<CreateCommentDto> createValidator, IValidator<UpdateCommentDto> updateValidator, IFriendshipService friendshipService, IPostService postService, INotificationService notificationService)
         {
             _commentRepository = commentRepository;
             _postRepository = postRepository;

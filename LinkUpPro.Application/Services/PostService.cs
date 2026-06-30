@@ -72,17 +72,20 @@ namespace LinkUpPro.Application.Services
             if (userId != post.UserId)
                 throw new InvalidOperationException("No puedes editar este post, no es de tu propiedad");
 
+            var oldContentType = post.ContentType;
+            _mapper.Map(dto, post);
+
             string? mediaUrl = post.MediaUrl;
 
             bool isDifferentVideo = false;
 
-            if (post.ContentType == "YouTubeVideo")
+            if (oldContentType == "YouTubeVideo")
             {
                 isDifferentVideo = ExtractYouTubeVideoId(mediaUrl) != ExtractYouTubeVideoId(dto.YoutubeUrl);
             }
 
             // si el contenido cambia
-            if (post.ContentType != dto.ContentType || isDifferentVideo || mediaStream != null)
+            if (oldContentType != dto.ContentType || isDifferentVideo || mediaStream != null)
             {
                 if (dto.ContentType == "Image" && mediaStream != null)
                 {
@@ -207,10 +210,9 @@ namespace LinkUpPro.Application.Services
             if (string.IsNullOrWhiteSpace(url))
                 return null;
 
-            var pattern = @"^(https?\:\/\/)?(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)([\w\-]{11})$";
-            var match = Regex.Match(url, pattern);
+            var match = Regex.Match(url, @"(?:watch\?v=|youtu\.be/|embed/)([\w\-]{11})");
 
-            return match.Success ? match.Groups[4].Value : null;
+            return match.Success ? match.Groups[1].Value : null;
         }
         #endregion
     }

@@ -1,0 +1,103 @@
+@model EditPostViewModel
+@{
+    ViewData["Title"] = "Editar Publicación";
+    Layout = "_LayoutAuthenticated";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-light shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h4 class="card-title text-dark mb-0">Editar Publicación</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="Content" class="form-label">Contenido</label>
+                            <textarea asp-for="Content" class="form-control" rows="4" maxlength="1000"
+                                      placeholder="¿Qué estás pensando?" required></textarea>
+                            <span asp-validation-for="Content" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ContentType" class="form-label">Tipo de contenido</label>
+                            <select asp-for="ContentType" class="form-select" id="contentTypeSelect" required>
+                                <option value="Image">Imagen</option>
+                                <option value="YouTubeVideo">Video de YouTube</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="imageField" style="@(Model.ContentType == "Image" ? "display:block;" : "display:none;")">
+                            <label asp-for="MediaFile" class="form-label">
+                                @(string.IsNullOrEmpty(Model.ExistingMediaUrl) ? "Seleccionar imagen" : "Cambiar imagen")
+                            </label>
+                            <input asp-for="MediaFile" type="file" class="form-control"
+                                   accept=".jpg,.jpeg,.png,.webp" />
+                            @if (!string.IsNullOrEmpty(Model.ExistingMediaUrl))
+                            {
+                                <div class="mt-2">
+                                    <img src="@Model.ExistingMediaUrl" alt="Imagen actual"
+                                         class="img-fluid rounded" style="max-height: 200px;" />
+                                    <div class="form-text">Imagen actual. Seleccione un archivo solo si desea reemplazarla.</div>
+                                </div>
+                            }
+                            <span asp-validation-for="MediaFile" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3" id="youtubeField" style="@(Model.ContentType == "YouTubeVideo" ? "display:block;" : "display:none;")">
+                            <label asp-for="YouTubeUrl" class="form-label">Enlace de YouTube</label>
+                            <input asp-for="YouTubeUrl" type="url" class="form-control"
+                                   value="@Model.YouTubeUrl"
+                                   placeholder="https://www.youtube.com/watch?v=..." />
+                            <span asp-validation-for="YouTubeUrl" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Privacy" class="form-label">Privacidad</label>
+                            <select asp-for="Privacy" class="form-select" required>
+                                <option value="OnlyFriends" selected="@(Model.Privacy == "OnlyFriends")">Solo amigos</option>
+                                <option value="OnlyMe" selected="@(Model.Privacy == "OnlyMe")">Solo yo</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input asp-for="AllowComments" class="form-check-input" />
+                            <label asp-for="AllowComments" class="form-check-label">Permitir comentarios</label>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Volver atrás</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const contentTypeSelect = document.getElementById('contentTypeSelect');
+        const imageField = document.getElementById('imageField');
+        const youtubeField = document.getElementById('youtubeField');
+        const imageInput = document.getElementById('@Html.IdFor(m => m.MediaFile)');
+        const youtubeInput = document.getElementById('@Html.IdFor(m => m.YouTubeUrl)');
+
+        contentTypeSelect.addEventListener('change', function () {
+            imageField.style.display = 'none';
+            youtubeField.style.display = 'none';
+            if (imageInput) imageInput.value = '';
+            if (youtubeInput) youtubeInput.value = '';
+
+            if (this.value === 'Image') {
+                imageField.style.display = 'block';
+            } else if (this.value === 'YouTubeVideo') {
+                youtubeField.style.display = 'block';
+            }
+        });
+    </script>
+}
