@@ -1,0 +1,32 @@
+@model IReadOnlyList<BoardCellViewModel>
+@{
+    var cellMap = Model.ToDictionary(c => (c.Row, c.Column));
+}
+<table class="bs-board">
+    <tbody>
+        @for (var row = 1; row <= 12; row++)
+        {
+            <tr>
+                @for (var column = 1; column <= 12; column++)
+                {
+                    cellMap.TryGetValue((row, column), out var cell);
+                    var cssClass = "bs-cell-empty";
+
+                    if (cell is not null)
+                    {
+                        if (cell.WasAttacked)
+                        {
+                            cssClass = cell.AttackResult == "Hit" ? "bs-cell-hit" : "bs-cell-miss";
+                        }
+                        else if (cell.HasShip)
+                        {
+                            cssClass = "bs-cell-ship";
+                        }
+                    }
+
+                    <td class="@cssClass"></td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>

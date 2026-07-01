@@ -1,0 +1,26 @@
+@model WaitingOpponentViewModel
+
+@{
+    ViewData["Title"] = "Esperando al oponente";
+    Layout = "_LayoutAuthenticated";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/battleship.css" asp-append-version="true" />
+}
+
+<div class="container mt-4">
+    <h2 class="text-primary mb-1">Esperando al oponente</h2>
+    <p class="text-muted">Partida contra @Model.OpponentName</p>
+
+    <div class="alert alert-info">@Model.Message</div>
+
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body text-center">
+            <h5 class="card-title text-primary">Mi tablero</h5>
+            <partial name="_BoardTable" model="Model.OwnBoard" />
+        </div>
+    </div>
+
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver atrás</a>
+</div>

@@ -1,0 +1,82 @@
+@model PlaceShipViewModel
+
+@{
+    ViewData["Title"] = "Elegir dirección";
+    Layout = "_LayoutAuthenticated";
+    var cellMap = Model.OwnBoard.ToDictionary(c => (c.Row, c.Column));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/battleship.css" asp-append-version="true" />
+}
+
+<div class="container mt-4">
+    <h2 class="text-primary mb-1">Elegir dirección del barco</h2>
+    <p class="text-muted">Partida contra @Model.OpponentName - Barco de @Model.ShipSize posiciones</p>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-7">
+            <div class="card border-light shadow-sm mb-4">
+                <div class="card-body text-center">
+                    <table class="bs-board">
+                        <tbody>
+                            @for (var row = 1; row <= 12; row++)
+                            {
+                                <tr>
+                                    @for (var column = 1; column <= 12; column++)
+                                    {
+                                        cellMap.TryGetValue((row, column), out var cell);
+                                        var cssClass = "bs-cell-empty";
+                                        if (cell is not null && cell.HasShip)
+                                        {
+                                            cssClass = "bs-cell-ship";
+                                        }
+                                        if (row == Model.StartRow && column == Model.StartColumn)
+                                        {
+                                            cssClass += " bs-cell-selected";
+                                        }
+                                        <td class="@cssClass"></td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5">
+            <div class="card border-light shadow-sm mb-4">
+                <div class="card-body">
+                    <form method="post" asp-action="PlaceShip">
+                        <input type="hidden" asp-for="GameId" />
+                        <input type="hidden" asp-for="ShipSize" />
+                        <input type="hidden" asp-for="StartRow" />
+                        <input type="hidden" asp-for="StartColumn" />
+                        <div class="mb-3">
+                            <label class="form-label" asp-for="Direction">Dirección</label>
+                            <select class="form-select" asp-for="Direction">
+                                <option value="">Seleccione una dirección</option>
+                                @foreach (var direction in Model.Directions)
+                                {
+                                    <option value="@direction.Value">@direction.Text</option>
+                                }
+                            </select>
+                            <span class="text-danger small" asp-validation-for="Direction"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 mb-2">Posicionar</button>
+                        <a asp-action="SelectCell" asp-route-id="@Model.GameId" asp-route-size="@Model.ShipSize"
+                           class="btn btn-outline-secondary w-100">Volver atrás</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

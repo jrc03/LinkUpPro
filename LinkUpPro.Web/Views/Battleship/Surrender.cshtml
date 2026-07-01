@@ -1,0 +1,21 @@
+@model SurrenderViewModel
+
+@{
+    ViewData["Title"] = "Rendirse";
+    Layout = "_LayoutAuthenticated";
+}
+
+<div class="container mt-4">
+    <div class="card border-light shadow-sm mx-auto" style="max-width: 480px;">
+        <div class="card-body text-center">
+            <h4 class="text-danger mb-3">¿Está seguro que desea rendirse?</h4>
+            <p class="text-muted">Partida contra @Model.OpponentName. Si acepta, la partida finalizará y @Model.OpponentName será declarado ganador.</p>
+
+            <form method="post" asp-action="Surrender" class="d-flex justify-content-center gap-2 mt-3">
+                <input type="hidden" asp-for="GameId" />
+                <a asp-action="Enter" asp-route-id="@Model.GameId" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-danger">Aceptar</button>
+            </form>
+        </div>
+    </div>
+</div>
