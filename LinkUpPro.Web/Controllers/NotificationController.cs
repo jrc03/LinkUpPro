@@ -16,11 +16,11 @@ public class NotificationController(
     private string GetCurrentUserId() =>
         User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? filterType, string? filterStatus)
     {
         var userId = GetCurrentUserId();
 
-        var notificationDtos = await notificationService.GetUserNotificationsAsync(userId);
+        var notificationDtos = await notificationService.GetUserNotificationsAsync(userId, filterType, filterStatus);
         var notificationVms = mapper.Map<List<NotificationViewModel>>(notificationDtos);
 
         foreach (var vm in notificationVms)
@@ -36,29 +36,31 @@ public class NotificationController(
         return View(new NotificationIndexViewModel
         {
             Notifications = notificationVms,
-            UnreadCount = unreadCount
+            UnreadCount = unreadCount,
+            FilterType = filterType,
+            FilterStatus = filterStatus
         });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> MarkAsRead(Guid id)
+    public async Task<IActionResult> MarkAsRead(Guid id, string? filterType, string? filterStatus)
     {
         var userId = GetCurrentUserId();
 
         await notificationService.MarkAsReadAsync(userId, id);
 
-        return RedirectToAction("Index");
+        return RedirectToAction("Index", new { filterType, filterStatus });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> MarkAllAsRead()
+    public async Task<IActionResult> MarkAllAsRead(string? filterType, string? filterStatus)
     {
         var userId = GetCurrentUserId();
 
         await notificationService.MarkAllAsReadAsync(userId);
 
-        return RedirectToAction("Index");
+        return RedirectToAction("Index", new { filterType, filterStatus });
     }
 }

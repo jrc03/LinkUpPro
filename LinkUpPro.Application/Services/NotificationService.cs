@@ -63,9 +63,30 @@ namespace LinkUpPro.Application.Services
             await _unitOfWork.CompleteAsync();
         }
 
-        public async Task<IReadOnlyList<NotificationDto>> GetUserNotificationsAsync(string userId)
+        public async Task<IReadOnlyList<NotificationDto>> GetUserNotificationsAsync(string userId, string? filterType = null, string? filterStatus = null)
         {
             var notifications = await _notificationRepository.GetUserNotificationsAsync(userId);
+
+            if (!string.IsNullOrWhiteSpace(filterType))
+            {
+                notifications = filterType switch
+                {
+                    "Comment" => notifications.Where(n => n.Type == NotificationType.Comment).ToList(),
+                    "Reply" => notifications.Where(n => n.Type == NotificationType.Reply).ToList(),
+                    "Reaction" => notifications.Where(n => n.Type == NotificationType.Reaction).ToList(),
+                    _ => notifications
+                };
+            }
+
+            if (!string.IsNullOrWhiteSpace(filterStatus))
+            {
+                notifications = filterStatus switch
+                {
+                    "Read" => notifications.Where(n => n.IsRead).ToList(),
+                    "Unread" => notifications.Where(n => !n.IsRead).ToList(),
+                    _ => notifications
+                };
+            }
 
             return _mapper.Map<IReadOnlyList<NotificationDto>>(notifications);
         }

@@ -12,9 +12,37 @@
         {
             <form asp-action="MarkAllAsRead" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="filterType" value="@Model.FilterType" />
+                <input type="hidden" name="filterStatus" value="@Model.FilterStatus" />
                 <button type="submit" class="btn btn-outline-primary btn-sm">Marcar todas como leídas</button>
             </form>
         }
+    </div>
+
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3">
+                <div class="col-md-4">
+                    <select name="filterType" class="form-select">
+                        <option value="" selected="@(string.IsNullOrEmpty(Model.FilterType))">Todos los tipos</option>
+                        <option value="Comment" selected="@(Model.FilterType == "Comment")">Comentario</option>
+                        <option value="Reply" selected="@(Model.FilterType == "Reply")">Respuesta</option>
+                        <option value="Reaction" selected="@(Model.FilterType == "Reaction")">Reacción</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select name="filterStatus" class="form-select">
+                        <option value="" selected="@(string.IsNullOrEmpty(Model.FilterStatus))">Todas</option>
+                        <option value="Unread" selected="@(Model.FilterStatus == "Unread")">No leídas</option>
+                        <option value="Read" selected="@(Model.FilterStatus == "Read")">Leídas</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Filtrar</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Limpiar filtros</a>
+                </div>
+            </form>
+        </div>
     </div>
 
     @if (!Model.Notifications.Any())
@@ -62,6 +90,8 @@
                                 <form asp-action="MarkAsRead" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@notif.Id" />
+                                    <input type="hidden" name="filterType" value="@Model.FilterType" />
+                                    <input type="hidden" name="filterStatus" value="@Model.FilterStatus" />
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">Marcar como leída</button>
                                 </form>
                             }
