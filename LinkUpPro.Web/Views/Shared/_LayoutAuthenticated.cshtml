@@ -37,11 +37,7 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Notification"
                                asp-action="Index">
-                                Notificaciones
-                                @if (ViewBag.UnreadNotifications is int notifCount && notifCount > 0)
-                                {
-                                    <span class="badge bg-primary">@notifCount</span>
-                                }
+                                Notificaciones <span class="badge bg-primary">@await Component.InvokeAsync("NotificationBadge")</span>
                             </a>
                         </li>
                         <li class="nav-item">

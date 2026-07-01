@@ -12,7 +12,6 @@ namespace LinkUpPro.Web.Controllers;
 [Authorize]
 public class PostController(
     IPostService postService,
-    INotificationService notificationService,
     IMapper mapper) : Controller
 {
     private string GetCurrentUserId() =>
@@ -21,8 +20,6 @@ public class PostController(
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        var userId = GetCurrentUserId();
-        ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
         return View(new CreatePostViewModel());
     }
 
@@ -32,7 +29,6 @@ public class PostController(
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(GetCurrentUserId());
             return View(vm);
         }
 
@@ -53,14 +49,12 @@ public class PostController(
             foreach (var error in ex.Errors)
                 ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
 
-            ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
             return View(vm);
         }
         catch (InvalidOperationException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
 
-            ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
             return View(vm);
         }
     }
@@ -79,8 +73,6 @@ public class PostController(
                 TempData["Error"] = "No posee permisos para editar esta publicación.";
                 return RedirectToAction("Index", "Home");
             }
-
-            ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
 
             var vm = new EditPostViewModel
             {
@@ -112,7 +104,6 @@ public class PostController(
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(GetCurrentUserId());
             return View(vm);
         }
 
@@ -133,14 +124,12 @@ public class PostController(
             foreach (var error in ex.Errors)
                 ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
 
-            ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
             return View(vm);
         }
         catch (InvalidOperationException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
 
-            ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
             return View(vm);
         }
     }
@@ -159,8 +148,6 @@ public class PostController(
                 TempData["Error"] = "No posee permisos para eliminar esta publicación.";
                 return RedirectToAction("Index", "Home");
             }
-
-            ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
 
             return View(new EditPostViewModel { Id = id });
         }

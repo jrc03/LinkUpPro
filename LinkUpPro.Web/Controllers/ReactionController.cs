@@ -19,10 +19,10 @@ public class ReactionController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Set(ReactionViewModel vm)
+    public async Task<IActionResult> Set(ReactionViewModel vm, string? returnUrl)
     {
         if (!ModelState.IsValid)
-            return RedirectToAction("Index", "Home");
+            return RedirectBack(returnUrl);
 
         var userId = GetCurrentUserId();
         var dto = mapper.Map<CreateReactionDto>(vm);
@@ -34,15 +34,15 @@ public class ReactionController(
         catch (ValidationException ex)
         {
             TempData["Error"] = ex.Errors.FirstOrDefault()?.ErrorMessage ?? "Error de validación.";
-            return RedirectToAction("Index", "Home");
+            return RedirectBack(returnUrl);
         }
 
-        return RedirectToAction("Index", "Home");
+        return RedirectBack(returnUrl);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Remove(Guid postId)
+    public async Task<IActionResult> Remove(Guid postId, string? returnUrl)
     {
         var userId = GetCurrentUserId();
 
@@ -55,6 +55,16 @@ public class ReactionController(
             TempData["Error"] = ex.Message;
         }
 
+        return RedirectBack(returnUrl);
+    }
+
+    private IActionResult RedirectBack(string? returnUrl = null)
+    {
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return Redirect(returnUrl);
+        var referer = Request.Headers["Referer"].ToString();
+        if (!string.IsNullOrEmpty(referer) && Url.IsLocalUrl(referer))
+            return Redirect(referer);
         return RedirectToAction("Index", "Home");
     }
 }

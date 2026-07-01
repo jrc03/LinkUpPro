@@ -178,6 +178,51 @@ namespace LinkUpPro.Application.Services
         }
         
 
+        public async Task<IReadOnlyList<PostDto>> GetFriendsFeedAsync(string userId, PostFilterDto? filter = null)
+        {
+            var friendIds = await _friendshipService.GetActiveFriendIdsAsync(userId);
+
+            if (friendIds.Count == 0)
+                return new List<PostDto>();
+
+            if (filter?.FriendId is not null)
+            {
+                if (!friendIds.Contains(filter.FriendId))
+                    throw new InvalidOperationException("El usuario seleccionado ya no forma parte de su lista de amigos.");
+
+                friendIds = new List<string> { filter.FriendId };
+            }
+
+            var posts = (await _postRepository.GetFriendsFeedAsync(friendIds)).AsEnumerable();
+
+            if (filter is not null)
+            {
+                if (!string.IsNullOrWhiteSpace(filter.SearchText))
+                    posts = posts.Where(x => x.Content.Contains(filter.SearchText, StringComparison.OrdinalIgnoreCase));
+
+                if (!string.IsNullOrWhiteSpace(filter.ContentType))
+                    posts = posts.Where(x => x.ContentType == filter.ContentType);
+
+                if (filter.DateFrom.HasValue)
+                    posts = posts.Where(x => x.CreatedAt >= filter.DateFrom.Value);
+
+                if (filter.DateTo.HasValue)
+                    posts = posts.Where(x => x.CreatedAt <= filter.DateTo.Value.AddDays(1));
+
+                if (filter.IsEdited.HasValue)
+                    posts = posts.Where(x => x.IsEdited == filter.IsEdited.Value);
+            }
+
+            return posts.Select(x =>
+            {
+                var dto = _mapper.Map<PostDto>(x);
+                dto.LikeCount = x.Reactions.Count(r => r.Type == ReactionType.Like);
+                dto.DislikeCount = x.Reactions.Count(r => r.Type == ReactionType.Dislike);
+                dto.CommentCount = x.Comments.Count(c => !c.IsDeleted);
+                return dto;
+            }).ToList();
+        }
+
         public async Task<bool> CanViewPostAsync(Guid postId, string currentUserId)
         {
             var post = await _postRepository.GetById(postId);
