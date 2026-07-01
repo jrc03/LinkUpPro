@@ -1,4 +1,5 @@
 using AutoMapper;
+using System.Linq;
 using LinkUpPro.Application.DTOs.Battleship;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
@@ -7,11 +8,19 @@ using LinkUpPro.Domain.Interfaces;
 
 namespace LinkUpPro.Application.Services
 {
-    public class BattleshipService(IUnitOfWork unitOfWork, IGameRepository gameRepository, IFriendshipRepository friendshipRepository, IMapper mapper) : IBattleshipService
+    public class BattleshipService(
+        IUnitOfWork unitOfWork,
+        IGameRepository gameRepository,
+        IFriendshipRepository friendshipRepository,
+        IGenericRepository<Ship, Guid> shipRepository,
+        IGenericRepository<Attack, Guid> attackRepository,
+        IMapper mapper) : IBattleshipService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IGameRepository _gameRepository = gameRepository;
         private readonly IFriendshipRepository _friendshipRepository = friendshipRepository;
+        private readonly IGenericRepository<Ship, Guid> _shipRepository = shipRepository;
+        private readonly IGenericRepository<Attack, Guid> _attackRepository = attackRepository;
         private readonly IMapper _mapper = mapper;
         private const int BoardSize = 12;
         private static readonly int[] RequiredShipSizes = [2, 3, 3, 4, 5];
@@ -119,6 +128,10 @@ namespace LinkUpPro.Application.Services
             }
 
             game.Ships.Add(newShip);
+            // Explicitly track as Added: newShip.Id is already a concrete Guid, so EF's
+            // relationship-fixup-only discovery (via game.Ships.Add) would otherwise treat it
+            // as an existing row and issue an UPDATE instead of an INSERT.
+            await _shipRepository.AddAsync(newShip);
 
             int creatorShipsCount = game.Ships.Count(s => s.PlayerId == game.CreatorId && s.IsPlaced);
             int opponentShipsCount = game.Ships.Count(s => s.PlayerId == game.OpponentId && s.IsPlaced);
@@ -130,7 +143,6 @@ namespace LinkUpPro.Application.Services
                 game.TurnStartedAt = DateTime.UtcNow;
             }
 
-            await _gameRepository.UpdateAsync(game.Id, game);
             await _unitOfWork.CompleteAsync();
 
             return new OperationResultDto
@@ -249,8 +261,13 @@ namespace LinkUpPro.Application.Services
             };
 
             game.Attacks.Add(attack);
+            // Same fixup pitfall as PlaceShipAsync: attack.Id is already a concrete Guid, so it
+            // must be tracked as Added explicitly instead of relying on navigation fixup alone.
+            await _attackRepository.AddAsync(attack);
             var gameFinished = false;
             string? winnerId = null;
+            bool isShipSunk = false;
+            int? sunkShipSize = null;
 
             if (isHit)
             {
@@ -258,6 +275,8 @@ namespace LinkUpPro.Application.Services
 
                 var targetShip = game.Ships.First(s => s.Id == targetPosition.ShipId);
                 targetShip.IsSunk = targetShip.Positions.All(p => p.IsHit);
+                isShipSunk = targetShip.IsSunk;
+                sunkShipSize = targetShip.Size;
 
                 bool allOpponentShipsSunk = game.Ships
                     .Where(s => s.PlayerId == opponentId && s.IsPlaced)
@@ -281,7 +300,7 @@ namespace LinkUpPro.Application.Services
                 game.TurnStartedAt = DateTime.UtcNow;
             }
 
-            await _gameRepository.UpdateAsync(game.Id, game);
+            // No-op - entity is already tracked by EF Core
             await _unitOfWork.CompleteAsync();
 
             return new AttackResultDto
@@ -289,9 +308,13 @@ namespace LinkUpPro.Application.Services
                 IsSuccess = true,
                 Message = gameFinished
                     ? "Has hundido todos los barcos del oponente. Ganaste la partida."
-                    : isHit ? "Ataque acertado. La celda se marcó como impacto." : "Ataque fallido. La celda se marcó como agua.",
+                    : isShipSunk 
+                        ? $"Ataque acertado. ¡Has hundido un barco de {sunkShipSize} posiciones!" 
+                        : isHit ? "Ataque acertado. La celda se marcó como impacto." : "Ataque fallido. La celda se marcó como agua.",
                 IsHit = isHit,
                 GameFinished = gameFinished,
+                IsShipSunk = isShipSunk,
+                SunkShipSize = sunkShipSize,
                 WinnerId = winnerId,
                 Row = dto.Row,
                 Column = dto.Column
@@ -466,8 +489,16 @@ namespace LinkUpPro.Application.Services
             var opponentId = GetOpponentId(game, userId);
             var details = _mapper.Map<GameDetailsDto>(game);
 
+            details.IsSettingUp = game.Status == GameStatus.SettingUp;
+            details.IsInBattle = game.Status == GameStatus.InBattle;
+            details.IsFinished = IsFinished(game);
             details.CurrentUserHasPlacedAllShips = HasPlacedFullFleet(game, userId);
             details.OpponentHasPlacedAllShips = HasPlacedFullFleet(game, opponentId);
+            details.CurrentUserPlacedShipSizes = game.Ships
+                .Where(s => s.PlayerId == userId && s.IsPlaced)
+                .Select(s => s.Size)
+                .ToList();
+            details.CurrentUserPendingShips = BuildPendingShips(details.CurrentUserPlacedShipSizes);
             details.OwnBoard = BuildBoard(game, boardOwnerId: userId, revealShips: true);
             details.OpponentBoard = BuildBoard(game, boardOwnerId: opponentId, revealShips: false);
 
@@ -610,6 +641,24 @@ namespace LinkUpPro.Application.Services
             return game.Status == GameStatus.Won ||
                    game.Status == GameStatus.Surrendered ||
                    game.Status == GameStatus.Abandoned;
+        }
+
+        private static List<PendingShipDto> BuildPendingShips(IReadOnlyCollection<int> placedShipSizes)
+        {
+            return RequiredShipSizes
+                .GroupBy(size => size)
+                .Select(group =>
+                {
+                    var placedCount = placedShipSizes.Count(size => size == group.Key);
+
+                    return new PendingShipDto
+                    {
+                        Size = group.Key,
+                        RemainingCount = group.Count() - placedCount
+                    };
+                })
+                .Where(ship => ship.RemainingCount > 0)
+                .ToList();
         }
 
         private static List<BoardCellDto> BuildBoard(Game game, string boardOwnerId, bool revealShips)
