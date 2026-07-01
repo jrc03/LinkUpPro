@@ -14,7 +14,6 @@ public class HomeController(
     IPostService postService,
     ICommentService commentService,
     IReactionService reactionService,
-    INotificationService notificationService,
     IMapper mapper) : Controller
 {
     private string GetCurrentUserId() =>
@@ -28,7 +27,6 @@ public class HomeController(
 
         await LoadPostDetailsAsync(postVms, userId);
 
-        ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
         ViewBag.CurrentUserId = userId;
 
         return View(new HomeViewModel { Posts = postVms });
@@ -63,7 +61,6 @@ public class HomeController(
 
         await LoadPostDetailsAsync(postVms, userId);
 
-        ViewBag.UnreadNotifications = await notificationService.GetUnreadCountAsync(userId);
         ViewBag.CurrentUserId = userId;
 
         return View(new HomeViewModel

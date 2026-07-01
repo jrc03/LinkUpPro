@@ -7,5 +7,6 @@ namespace LinkUpPro.Application.DTOs.Post
         public DateTime? DateFrom {get; set;}
         public DateTime? DateTo {get; set;}
         public bool? IsEdited {get; set;}
+        public string? FriendId {get; set;}
     }
 }

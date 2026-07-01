@@ -7,5 +7,6 @@ namespace LinkUpPro.Domain.Interfaces
         Task<Post?> GetPostWithDetailsAsync(Guid id);
         Task<IReadOnlyList<Post>> GetUserPostsWithDetailsAsync(string userId);
         Task<Dictionary<Guid, (int Likes, int Dislikes, int Comments)>> GetPostCountsAsync(IEnumerable<Guid> postIds);
+        Task<IReadOnlyList<Post>> GetFriendsFeedAsync(IReadOnlyList<string> friendIds);
     }
 }

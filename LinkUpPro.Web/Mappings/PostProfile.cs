@@ -23,5 +23,8 @@ public class PostProfile : Profile
                 src.ContentType == "YouTubeVideo" ? src.MediaUrl : null))
             .ForMember(dest => dest.Comments, opt => opt.Ignore())
             .ForMember(dest => dest.CurrentUserReaction, opt => opt.Ignore());
+
+        CreateMap<PostFilterViewModel, PostFilterDto>()
+            .ForMember(dest => dest.FriendId, opt => opt.MapFrom(src => src.FriendId));
     }
 }

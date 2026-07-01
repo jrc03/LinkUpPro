@@ -32,7 +32,6 @@ public class NotificationController(
         }
 
         var unreadCount = await notificationService.GetUnreadCountAsync(userId);
-        ViewBag.UnreadNotifications = unreadCount;
 
         return View(new NotificationIndexViewModel
         {

@@ -26,6 +26,12 @@ namespace LinkUpPro.Application.Services
             return activeFriendIds.Count;
         }
 
+        public async Task<IReadOnlyList<string>> GetActiveFriendIdsAsync(string userId)
+        {
+            var friendIds = await _friendshipRepository.GetActiveFriendIdsAsync(userId);
+            return await _accountService.GetActiveUserIdsAsync(friendIds);
+        }
+
         public async Task<FriendshipDto?> GetActiveFriendAsync(string userId, string friendId)
         {
             var friendship = await _friendshipRepository.GetByUsersAsync(userId, friendId);

@@ -18,18 +18,17 @@
     }
 
     <div class="row">
-        <!-- Tarjeta de Perfil del Amigo -->
         <div class="col-md-4 mb-4">
             <div class="card border-light shadow-sm text-center py-4">
                 <div class="card-body">
-                    <img src="@(string.IsNullOrEmpty(Model.FriendPhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(Model.FriendFullName)}&background=0d6efd&color=fff" : Model.FriendPhoto)" 
-                         class="rounded-circle border mb-3" 
-                         style="width: 120px; height: 120px; object-fit: cover;" 
+                    <img src="@(string.IsNullOrEmpty(Model.FriendPhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(Model.FriendFullName)}&background=0d6efd&color=fff" : Model.FriendPhoto)"
+                         class="rounded-circle border mb-3"
+                         style="width: 120px; height: 120px; object-fit: cover;"
                          alt="Foto de @Model.FriendFullName" />
-                    
+
                     <h4 class="card-title text-dark mb-1">@Model.FriendFullName</h4>
                     <p class="text-muted mb-3">@@@Model.FriendUserName</p>
-                    
+
                     <hr />
 
                     <div class="d-grid mt-3">
@@ -41,17 +40,26 @@
             </div>
         </div>
 
-        <!-- Publicaciones (Fase 3 Integración) -->
         <div class="col-md-8">
             <div class="card border-light shadow-sm">
                 <div class="card-header bg-white py-3">
                     <h5 class="card-title text-dark mb-0">Publicaciones</h5>
                 </div>
                 <div class="card-body">
-                    <div class="text-center p-5 text-muted">
-                        <i class="bi bi-journal-richtext fs-1 text-primary d-block mb-3"></i>
-                        <p class="mb-0">Las publicaciones de @Model.FriendFullName estarán disponibles aquí en la Fase 3 del proyecto.</p>
-                    </div>
+                    @if (Model.Posts.Count == 0)
+                    {
+                        <div class="text-center p-5 text-muted">
+                            <i class="bi bi-journal-richtext fs-1 text-primary d-block mb-3"></i>
+                            <p class="mb-0">@Model.FriendFullName todavía no ha realizado publicaciones.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var post in Model.Posts)
+                        {
+                            <partial name="_PostCard" model="post" />
+                        }
+                    }
                 </div>
             </div>
         </div>

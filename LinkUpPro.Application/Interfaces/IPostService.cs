@@ -11,6 +11,7 @@ namespace LinkUpPro.Application.Interfaces
         Task<PostDto?> GetPostByIdAsync(Guid postId, string currentUserId);
         Task<IReadOnlyList<PostDto>> GetUserPostsAsync(string userId, PostFilterDto? filter = null);
         Task<bool> CanViewPostAsync(Guid postId, string currentUserId);
+        Task<IReadOnlyList<PostDto>> GetFriendsFeedAsync(string userId, PostFilterDto? filter = null);
         Task<Dictionary<Guid, (int Likes, int Dislikes, int Comments)>> GetPostCountsAsync(IEnumerable<Guid> postIds);
     }
 }
