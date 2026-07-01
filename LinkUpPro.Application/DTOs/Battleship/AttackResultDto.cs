@@ -7,6 +7,8 @@ namespace LinkUpPro.Application.DTOs.Battleship
 
         public bool IsHit { get; set; }
         public bool GameFinished { get; set; }
+        public bool IsShipSunk { get; set; }
+        public int? SunkShipSize { get; set; }
 
         public string? WinnerId { get; set; }
 

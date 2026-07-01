@@ -11,6 +11,7 @@ namespace LinkUpPro.Application.DTOs.Battleship
         public string OpponentName { get; set; } = string.Empty;
 
         public string Status { get; set; } = string.Empty;
+        public bool IsInBattle { get; set; }
 
         public string? WinnerId { get; set; }
         public string? WinnerName { get; set; }
