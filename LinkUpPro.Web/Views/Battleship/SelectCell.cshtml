@@ -1,0 +1,58 @@
+@model SelectCellViewModel
+
+@{
+    ViewData["Title"] = "Seleccionar celda";
+    Layout = "_LayoutAuthenticated";
+    var cellMap = Model.OwnBoard.ToDictionary(c => (c.Row, c.Column));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/battleship.css" asp-append-version="true" />
+}
+
+<div class="container mt-4">
+    <h2 class="text-primary mb-1">Seleccionar celda inicial</h2>
+    <p class="text-muted">Partida contra @Model.OpponentName - Barco de @Model.ShipSize posiciones</p>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body text-center">
+            <p class="text-muted small">Haga clic en una celda libre del tablero para comenzar a posicionar el barco.</p>
+            <table class="bs-board">
+                <tbody>
+                    @for (var row = 1; row <= 12; row++)
+                    {
+                        <tr>
+                            @for (var column = 1; column <= 12; column++)
+                            {
+                                cellMap.TryGetValue((row, column), out var cell);
+                                var occupied = cell is not null && cell.HasShip;
+
+                                if (occupied)
+                                {
+                                    <td class="bs-cell-ship bs-cell-disabled"></td>
+                                }
+                                else
+                                {
+                                    <td class="bs-cell-empty p-0">
+                                        <a class="bs-cell-link" asp-action="PlaceShip" asp-route-id="@Model.GameId"
+                                           asp-route-size="@Model.ShipSize" asp-route-row="@row" asp-route-column="@column"></a>
+                                    </td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <a asp-action="SelectShip" asp-route-id="@Model.GameId" class="btn btn-outline-secondary">Volver atrás</a>
+</div>

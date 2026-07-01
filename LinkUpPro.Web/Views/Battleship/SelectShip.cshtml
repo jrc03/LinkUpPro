@@ -1,0 +1,71 @@
+@model SelectShipViewModel
+
+@{
+    ViewData["Title"] = "Posicionar barcos";
+    Layout = "_LayoutAuthenticated";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/battleship.css" asp-append-version="true" />
+}
+
+<div class="container mt-4">
+    <h2 class="text-primary mb-1">Posicionar barcos</h2>
+    <p class="text-muted">Partida contra @Model.OpponentName</p>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @Model.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card border-light shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title text-primary">Barcos por posicionar</h5>
+                    @if (!Model.PendingShips.Any())
+                    {
+                        <div class="text-muted">Ya ha posicionado todos sus barcos.</div>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="SelectShip">
+                            <input type="hidden" asp-for="GameId" />
+                            <div class="list-group mb-3">
+                                @foreach (var ship in Model.PendingShips)
+                                {
+                                    <label class="list-group-item d-flex align-items-center">
+                                        <input class="form-check-input me-3" type="radio" name="SelectedShipSize" value="@ship.Size" />
+                                        <span>@ship.Label <span class="text-muted small">(quedan @ship.RemainingCount)</span></span>
+                                    </label>
+                                }
+                            </div>
+                            <span class="text-danger small d-block mb-2" asp-validation-for="SelectedShipSize"></span>
+                            <button type="submit" class="btn btn-primary w-100">Posicionar barco</button>
+                        </form>
+                    }
+                </div>
+            </div>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver atrás</a>
+        </div>
+        <div class="col-md-7">
+            <div class="card border-light shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-primary">Mi tablero</h5>
+                    <partial name="_BoardTable" model="Model.OwnBoard" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

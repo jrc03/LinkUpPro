@@ -1,0 +1,63 @@
+@model GameResultViewModel
+
+@{
+    ViewData["Title"] = "Resultado de la partida";
+    Layout = "_LayoutAuthenticated";
+
+    const string OwnAttackTitle = "Mi tablero de ataque";
+    const string OpponentAttackTitle = "Tablero de ataque del oponente";
+    const string OwnPlacementTitle = "Mi tablero de posicionamiento";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/battleship.css" asp-append-version="true" />
+}
+
+<div class="container mt-4">
+    <h2 class="text-primary mb-1">Resultado de la partida</h2>
+    <p class="text-muted">Partida contra @Model.FriendName</p>
+
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col">
+                    <div class="text-muted small">Resultado</div>
+                    <span class="badge @(Model.Result == "Ganada" ? "bg-success" : "bg-danger") fs-6">@Model.Result</span>
+                </div>
+                <div class="col">
+                    <div class="text-muted small">Ganador</div>
+                    <div class="fw-bold">@Model.WinnerName</div>
+                </div>
+                <div class="col">
+                    <div class="text-muted small">Inicio</div>
+                    <div>@Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+                <div class="col">
+                    <div class="text-muted small">Fin</div>
+                    <div>@(Model.FinishedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "-")</div>
+                </div>
+                <div class="col">
+                    <div class="text-muted small">Duración</div>
+                    <div>@Model.DurationHours.ToString("0.#") h</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body text-center">
+            <h5 class="card-title text-primary">@Model.BoardTitle</h5>
+            <partial name="_BoardTable" model="Model.Board" />
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Result" asp-route-id="@Model.GameId"
+           class="btn @(Model.BoardTitle == OwnAttackTitle ? "btn-primary disabled" : "btn-outline-primary")">Mi tablero de ataque</a>
+        <a asp-action="Result" asp-route-id="@Model.GameId" asp-route-opponentBoard="true"
+           class="btn @(Model.BoardTitle == OpponentAttackTitle ? "btn-primary disabled" : "btn-outline-primary")">Ver tablero del otro jugador</a>
+        <a asp-action="Result" asp-route-id="@Model.GameId" asp-route-ownPlacementBoard="true"
+           class="btn @(Model.BoardTitle == OwnPlacementTitle ? "btn-primary disabled" : "btn-outline-primary")">Ver mi tablero de posicionamiento</a>
+        <a asp-action="Index" class="btn btn-outline-secondary ms-auto">Volver atrás</a>
+    </div>
+</div>

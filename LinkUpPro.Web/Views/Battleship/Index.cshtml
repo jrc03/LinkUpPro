@@ -1,0 +1,131 @@
+@model BattleshipIndexViewModel
+
+@{
+    ViewData["Title"] = "Battleship";
+    Layout = "_LayoutAuthenticated";
+
+    string TranslateStatus(string status) => status switch
+    {
+        "SettingUp" => "Configurando barcos",
+        "InBattle" => "En combate",
+        _ => status
+    };
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary mb-0">Battleship</h2>
+        <a asp-action="Create" class="btn btn-primary">Iniciar nueva partida</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @Model.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="card-title text-primary">Partidas activas</h5>
+            @if (!Model.ActiveGames.Any())
+            {
+                <div class="text-muted p-3 text-center">No tiene partidas activas en este momento.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Amigo</th>
+                                <th>Fecha de inicio</th>
+                                <th>Duración</th>
+                                <th>Estado</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var game in Model.ActiveGames)
+                            {
+                                <tr>
+                                    <td>@game.FriendName</td>
+                                    <td>@game.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@game.DurationHours.ToString("0.#") h</td>
+                                    <td>@TranslateStatus(game.Status)</td>
+                                    <td class="text-end">
+                                        <a asp-action="Enter" asp-route-id="@game.Id" class="btn btn-sm btn-primary">Entrar</a>
+                                        <a asp-action="Surrender" asp-route-id="@game.Id" class="btn btn-sm btn-outline-danger">Rendirse</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card border-light shadow-sm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title text-primary mb-0">Historial de partidas</h5>
+                <div>
+                    <span class="badge bg-secondary">Jugadas: @Model.TotalGames</span>
+                    <span class="badge bg-success">Ganadas: @Model.WonGames</span>
+                    <span class="badge bg-danger">Perdidas: @Model.LostGames</span>
+                </div>
+            </div>
+
+            @if (!Model.FinishedGames.Any())
+            {
+                <div class="text-muted p-3 text-center">Todavía no ha finalizado ninguna partida.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Amigo</th>
+                                <th>Inicio</th>
+                                <th>Fin</th>
+                                <th>Duración</th>
+                                <th>Resultado</th>
+                                <th>Ganador</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var game in Model.FinishedGames)
+                            {
+                                <tr>
+                                    <td>@game.FriendName</td>
+                                    <td>@game.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@(game.FinishedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
+                                    <td>@game.DurationHours.ToString("0.#") h</td>
+                                    <td>
+                                        <span class="badge @(game.Result == "Ganada" ? "bg-success" : "bg-danger")">@game.Result</span>
+                                    </td>
+                                    <td>@game.WinnerName</td>
+                                    <td class="text-end">
+                                        <a asp-action="Result" asp-route-id="@game.Id" class="btn btn-sm btn-outline-primary">Ver resultado</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

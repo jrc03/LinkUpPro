@@ -1,0 +1,89 @@
+.bs-board {
+    border-collapse: collapse;
+    margin: 0 auto;
+}
+
+.bs-board td {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid #adb5bd;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.bs-board .bs-corner {
+    border: none;
+}
+
+.bs-board .bs-coord {
+    background-color: #f8f9fa;
+    font-size: 0.7rem;
+    color: #6c757d;
+    font-weight: 600;
+}
+
+.bs-cell-empty {
+    background-color: #e7f1ff;
+}
+
+.bs-cell-ship {
+    background-color: #0d6efd;
+}
+
+.bs-cell-hit {
+    background-color: #dc3545;
+}
+
+.bs-cell-miss {
+    background-color: #75c9c8;
+}
+
+.bs-cell-selected {
+    outline: 3px solid #ffc107;
+    outline-offset: -3px;
+}
+
+a.bs-cell-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+}
+
+a.bs-cell-link:hover {
+    outline: 2px solid #198754;
+    outline-offset: -2px;
+}
+
+.bs-cell-disabled {
+    background-color: #ced4da;
+    cursor: not-allowed;
+}
+
+.bs-board td form {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
+
+button.bs-cell-btn {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background-color: #e7f1ff;
+    cursor: pointer;
+}
+
+button.bs-cell-btn:hover:not(:disabled) {
+    outline: 2px solid #198754;
+    outline-offset: -2px;
+}
+
+button.bs-cell-btn:disabled {
+    cursor: not-allowed;
+}

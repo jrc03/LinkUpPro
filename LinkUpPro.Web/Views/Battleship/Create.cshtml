@@ -1,0 +1,80 @@
+@model CreateGameViewModel
+
+@{
+    ViewData["Title"] = "Nueva partida de Battleship";
+    Layout = "_LayoutAuthenticated";
+}
+
+<div class="container mt-4">
+    <h2 class="text-primary mb-4">Iniciar nueva partida</h2>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @Model.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Create" class="row g-3">
+                <div class="col-md-9 col-sm-8">
+                    <input type="text" name="search" class="form-control" placeholder="Buscar amigo por nombre de usuario..." value="@Model.SearchUserName" />
+                </div>
+                <div class="col-md-3 col-sm-4 d-grid">
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <form method="post" asp-action="Create">
+        <input type="hidden" asp-for="SearchUserName" />
+        <div class="card border-light shadow-sm mb-4">
+            <div class="card-body">
+                @if (!Model.AvailableFriends.Any())
+                {
+                    <div class="text-muted p-3 text-center">
+                        No hay amigos disponibles para iniciar una nueva partida. Puede que ya tenga una
+                        partida activa con todos ellos.
+                    </div>
+                }
+                else
+                {
+                    <div class="list-group">
+                        @foreach (var friend in Model.AvailableFriends)
+                        {
+                            <label class="list-group-item d-flex align-items-center">
+                                <input class="form-check-input me-3" type="radio" name="SelectedFriendId" value="@friend.Id"
+                                       checked="@(Model.SelectedFriendId == friend.Id)" />
+                                <img src="@(string.IsNullOrEmpty(friend.ProfilePhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(friend.FullName)}&background=0d6efd&color=fff" : friend.ProfilePhoto)"
+                                     class="rounded-circle border me-3"
+                                     style="width: 48px; height: 48px; object-fit: cover;"
+                                     alt="Foto de @friend.FullName" />
+                                <div>
+                                    <div class="text-dark">@friend.FullName</div>
+                                    <div class="text-muted small">@@@friend.UserName</div>
+                                </div>
+                            </label>
+                        }
+                    </div>
+                }
+                <span class="text-danger small" asp-validation-for="SelectedFriendId"></span>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver atrás</a>
+            <button type="submit" class="btn btn-primary">Iniciar partida</button>
+        </div>
+    </form>
+</div>

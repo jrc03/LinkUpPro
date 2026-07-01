@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using LinkUpPro.Application.DTOs.Friendship;
 
 namespace LinkUpPro.Web.ViewModels.Battleship
 {
@@ -10,7 +9,7 @@ namespace LinkUpPro.Web.ViewModels.Battleship
 
         public string? SearchUserName { get; set; }
 
-        public IReadOnlyList<UserSummaryDto> AvailableFriends { get; set; } = new List<UserSummaryDto>();
+        public IReadOnlyList<AvailableBattleshipFriendViewModel> AvailableFriends { get; set; } = new List<AvailableBattleshipFriendViewModel>();
 
         public string? SuccessMessage { get; set; }
         public string? ErrorMessage { get; set; }

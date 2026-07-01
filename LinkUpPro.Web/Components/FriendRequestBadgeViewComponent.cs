@@ -1,5 +1,6 @@
 using LinkUpPro.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace LinkUpPro.Web.Components
 {
@@ -7,24 +8,24 @@ namespace LinkUpPro.Web.Components
     public class FriendRequestBadgeViewComponent : ViewComponent
     {
         private readonly IFriendRequestService _friendRequestService;
-        private readonly IAccountService _accountService;
 
-        public FriendRequestBadgeViewComponent(IFriendRequestService friendRequestService, IAccountService accountService)
+        public FriendRequestBadgeViewComponent(IFriendRequestService friendRequestService)
         {
             _friendRequestService = friendRequestService;
-            _accountService = accountService;
         }
 
         public async Task<IViewComponentResult> InvokeAsync()
         {
-            var user = await _accountService.GetByUserNameAsync(User.Identity?.Name ?? "");
+            var userId = UserClaimsPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Content("");
 
-            var pendingRequests = await _friendRequestService.GetPendingReceivedAsync(user.Id);
+            var pendingRequests = await _friendRequestService.GetPendingReceivedAsync(userId);
             var count = pendingRequests.Count;
 
-            if(count == 0)
+            if (count == 0)
                 return Content("");
-                
+
             return Content($"({count})");
         }
     }
