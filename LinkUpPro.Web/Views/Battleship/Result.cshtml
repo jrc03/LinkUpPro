@@ -53,9 +53,9 @@
 
     <div class="d-flex flex-wrap gap-2">
         <a asp-action="Result" asp-route-id="@Model.GameId"
-           class="btn @(Model.BoardTitle == OwnAttackTitle ? "btn-primary disabled" : "btn-outline-primary")">Mi tablero de ataque</a>
+           class="btn @(Model.BoardTitle == OwnAttackTitle ? "btn-primary disabled" : "btn-outline-primary")">Ver Resultado</a>
         <a asp-action="Result" asp-route-id="@Model.GameId" asp-route-opponentBoard="true"
-           class="btn @(Model.BoardTitle == OpponentAttackTitle ? "btn-primary disabled" : "btn-outline-primary")">Ver tablero del otro jugador</a>
+           class="btn @(Model.BoardTitle == OpponentAttackTitle ? "btn-primary disabled" : "btn-outline-primary")">Tablero de Ataque Enemigo</a>
         <a asp-action="Result" asp-route-id="@Model.GameId" asp-route-ownPlacementBoard="true"
            class="btn @(Model.BoardTitle == OwnPlacementTitle ? "btn-primary disabled" : "btn-outline-primary")">Ver mi tablero de posicionamiento</a>
         <a asp-action="Index" class="btn btn-outline-secondary ms-auto">Volver atrás</a>
