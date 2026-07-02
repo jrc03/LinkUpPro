@@ -9,7 +9,6 @@ namespace LinkUpPro.Application.Mappings
         public FriendRequestProfile()
         {
             CreateMap<FriendRequest, FriendRequestDto>()
-                // --- Datos del Emisor ---
                 .ForMember(dest => dest.SenderName,
                     opt => opt.MapFrom(src =>
                         src.Sender != null ? $"{src.Sender.Name} {src.Sender.LastName}" : string.Empty))
@@ -19,7 +18,6 @@ namespace LinkUpPro.Application.Mappings
                     opt => opt.MapFrom(src =>
                         src.Sender != null ? src.Sender.ProfilePhoto : string.Empty))
 
-                // --- Datos del Receptor ---
                 .ForMember(dest => dest.ReceiverName,
                     opt => opt.MapFrom(src =>
                         src.Receiver != null ? $"{src.Receiver.Name} {src.Receiver.LastName}" : string.Empty))
@@ -33,4 +31,4 @@ namespace LinkUpPro.Application.Mappings
                 .ForMember(dest => dest.MutualFriendsCount, opt => opt.Ignore());
         }
     }
-}
+}
