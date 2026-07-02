@@ -71,6 +71,12 @@ public class HomeController(
         });
     }
 
+    [AllowAnonymous]
+    public IActionResult Error()
+    {
+        return View();
+    }
+
     private async Task LoadPostDetailsAsync(List<PostViewModel> postVms, string userId)
     {
         var postIds = postVms.Select(p => p.Id).ToList();

@@ -80,6 +80,18 @@ namespace LinkUpPro.Infrastructure.Identity
                             if (context.Principal?.Identity?.IsAuthenticated != true)
                                 return;
 
+                            var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<AppUser>>();
+                            var userId = userManager.GetUserId(context.Principal);
+                            if (userId is not null)
+                            {
+                                var appUser = await userManager.FindByIdAsync(userId);
+                                if (appUser is null || !appUser.EmailConfirmed)
+                                {
+                                    context.RejectPrincipal();
+                                    return;
+                                }
+                            }
+
                             if (context.Properties.IsPersistent)
                                 return;
 

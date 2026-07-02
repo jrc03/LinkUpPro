@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Error";
+    Layout = User.Identity?.IsAuthenticated == true
+        ? "_LayoutAuthenticated"
+        : "_Layout";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <i class="bi bi-exclamation-triangle fs-1 text-warning d-block mb-3"></i>
+            <h4 class="text-dark mb-3">Ocurrió un error al procesar la solicitud. Inténtelo nuevamente.</h4>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary mt-3">Volver al inicio</a>
+        </div>
+    </div>
+</div>
