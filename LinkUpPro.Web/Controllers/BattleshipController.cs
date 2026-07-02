@@ -424,6 +424,16 @@ namespace LinkUpPro.Web.Controllers
             }
 
             var board = ResolveResultBoard(details, opponentBoard, ownPlacementBoard);
+            var mappedBoard = board.Select(c =>
+            {
+                var cellVm = MapBoardCell(c);
+                if (opponentBoard && !ownPlacementBoard)
+                {
+                    cellVm.HasShip = false;
+                }
+                return cellVm;
+            }).ToList();
+
             var vm = new GameResultViewModel
             {
                 GameId = details.Id,
@@ -435,7 +445,7 @@ namespace LinkUpPro.Web.Controllers
                 DurationHours = CalculateDurationHours(details.CreatedAt, details.FinishedAt ?? DateTime.UtcNow),
                 ShowingOpponentAttackBoard = opponentBoard,
                 BoardTitle = GetResultBoardTitle(opponentBoard, ownPlacementBoard),
-                Board = board.Select(MapBoardCell).ToList()
+                Board = mappedBoard
             };
 
             return View(vm);
