@@ -302,10 +302,20 @@ namespace LinkUpPro.Infrastructure.Identity.Services
         public async Task<UserResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto dto)
         {
             UserResponseDto response = new() { HasError = false };
+
+            string cacheKey = $"ForgotPassword_{dto.UserName.Trim().ToLower()}";
+            if (_cache.TryGetValue(cacheKey, out _))
+            {
+                response.Message = "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un correo para restablecer su contraseña";
+                return response;
+            }
+
+            _cache.Set(cacheKey, true, TimeSpan.FromMinutes(5));
+
             var appUser = await _userManager.FindByNameAsync(dto.UserName);
             if (appUser is null)
             {
-                response.HasError = false; // aunque hubo error, es para no revelar existencia
+                response.HasError = false;
                 response.Error = "Si el nombre de usuario corresponde a una cuenta registrada, recibirá un correo para restablecer su contraseña";
                 return response;
             }
@@ -495,6 +505,19 @@ namespace LinkUpPro.Infrastructure.Identity.Services
             using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
             try
             {
+                if (passwordChanged)
+                {
+                    var resultPassword = await _userManager.ChangePasswordAsync(appUser, dto.CurrentPassword ?? "", dto.NewPassword ?? "");
+                    if (!resultPassword.Succeeded)
+                    {
+                        response.HasError = true;
+                        response.Error = resultPassword.Errors.FirstOrDefault()?.Description ?? "Ha ocurrido un error al intentar modificar su contraseña.";
+                        return response;
+                    }
+
+                    await _userManager.UpdateSecurityStampAsync(appUser);
+                }
+
                 user.Name = dto.Name.Trim();
                 user.LastName = dto.LastName.Trim();
                 user.Phone = dto.Phone.Trim();
@@ -513,20 +536,6 @@ namespace LinkUpPro.Infrastructure.Identity.Services
 
                 await _userRepository.UpdateAsync(dto.Id, user);
                 await _unitOfWork.CompleteAsync();
-
-                if (passwordChanged)
-                {
-                    var resultPassword = await _userManager.ChangePasswordAsync(appUser, dto.CurrentPassword ?? "", dto.NewPassword ?? "");
-                    if (!resultPassword.Succeeded)
-                    {
-                        response.HasError = true;
-                        response.Error = resultPassword.Errors.FirstOrDefault()?.Description ?? "Ha ocurrido un error al intentar modificar su contraseña.";
-                        return response;
-                    }
-
-                    // invalida sesiones existentes
-                    await _userManager.UpdateSecurityStampAsync(appUser);
-                }
 
                 scope.Complete();
 

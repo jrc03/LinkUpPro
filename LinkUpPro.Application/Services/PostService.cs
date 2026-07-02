@@ -7,6 +7,8 @@ using LinkUpPro.Domain.Enums;
 using LinkUpPro.Domain.Interfaces;
 using System.Text.RegularExpressions;
 
+using DomainFilter = LinkUpPro.Domain.Interfaces.PostQueryFilter;
+
 namespace LinkUpPro.Application.Services
 {
     public class PostService : IPostService
@@ -51,7 +53,7 @@ namespace LinkUpPro.Application.Services
             }
 
             if (mediaUrl is null)
-                throw new NullReferenceException("Se debe indicar un tipo de archivo multimedia");
+                throw new InvalidOperationException("Se debe indicar un tipo de archivo multimedia");
 
             post.MediaUrl = mediaUrl;
 
@@ -147,25 +149,8 @@ namespace LinkUpPro.Application.Services
 
         public async Task<IReadOnlyList<PostDto>> GetUserPostsAsync(string userId, PostFilterDto? filter = null)
         {
-            var posts = (await _postRepository.GetUserPostsWithDetailsAsync(userId)).AsEnumerable();
-
-            if (filter is not null)
-            {
-                if (!string.IsNullOrWhiteSpace(filter.SearchText))
-                    posts = posts.Where(x => x.Content.Contains(filter.SearchText, StringComparison.OrdinalIgnoreCase));
-
-                if (!string.IsNullOrWhiteSpace(filter.ContentType))
-                    posts = posts.Where(x => x.ContentType == filter.ContentType);
-
-                if (filter.DateFrom.HasValue)
-                    posts = posts.Where(x => x.CreatedAt >= filter.DateFrom.Value);
-
-                if (filter.DateTo.HasValue)
-                    posts = posts.Where(x => x.CreatedAt <= filter.DateTo.Value.AddDays(1));
-
-                if (filter.IsEdited.HasValue)
-                    posts = posts.Where(x => x.IsEdited == filter.IsEdited.Value);
-            }
+            var domainFilter = filter is not null ? MapToDomainFilter(filter) : null;
+            var posts = await _postRepository.GetUserPostsWithDetailsAsync(userId, domainFilter);
 
             return posts.Select(x =>
             {
@@ -193,25 +178,8 @@ namespace LinkUpPro.Application.Services
                 friendIds = new List<string> { filter.FriendId };
             }
 
-            var posts = (await _postRepository.GetFriendsFeedAsync(friendIds)).AsEnumerable();
-
-            if (filter is not null)
-            {
-                if (!string.IsNullOrWhiteSpace(filter.SearchText))
-                    posts = posts.Where(x => x.Content.Contains(filter.SearchText, StringComparison.OrdinalIgnoreCase));
-
-                if (!string.IsNullOrWhiteSpace(filter.ContentType))
-                    posts = posts.Where(x => x.ContentType == filter.ContentType);
-
-                if (filter.DateFrom.HasValue)
-                    posts = posts.Where(x => x.CreatedAt >= filter.DateFrom.Value);
-
-                if (filter.DateTo.HasValue)
-                    posts = posts.Where(x => x.CreatedAt <= filter.DateTo.Value.AddDays(1));
-
-                if (filter.IsEdited.HasValue)
-                    posts = posts.Where(x => x.IsEdited == filter.IsEdited.Value);
-            }
+            var domainFilter = filter is not null ? MapToDomainFilter(filter) : null;
+            var posts = await _postRepository.GetFriendsFeedAsync(friendIds, domainFilter);
 
             return posts.Select(x =>
             {
@@ -250,6 +218,17 @@ namespace LinkUpPro.Application.Services
 
 
         #region private methods
+        private static DomainFilter MapToDomainFilter(PostFilterDto filter)
+        {
+            return new DomainFilter(
+                SearchText: filter.SearchText,
+                ContentType: filter.ContentType,
+                DateFrom: filter.DateFrom,
+                DateTo: filter.DateTo,
+                IsEdited: filter.IsEdited
+            );
+        }
+
         private static string? ExtractYouTubeVideoId(string? url)
         {
             if (string.IsNullOrWhiteSpace(url))

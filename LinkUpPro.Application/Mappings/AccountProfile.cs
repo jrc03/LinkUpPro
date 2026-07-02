@@ -8,12 +8,14 @@ namespace LinkUpPro.Application.Mappings
     {
         public AccountProfile()
         {
-            CreateMap<RegisterUserDto, User>();
+            CreateMap<RegisterUserDto, User>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore());
 
             CreateMap<User, LoginResponseDto>();
 
             CreateMap<User, UpdateUserDto>()
-                .ReverseMap();
+                .ReverseMap()
+                .ForMember(dest => dest.Id, opt => opt.Ignore());
 
             CreateMap<User, UserGetDto>();
         }

@@ -112,6 +112,9 @@ namespace LinkUpPro.Application.Services
         {
             var notification = await _notificationRepository.GetById(notificationId) ?? throw new InvalidOperationException("Ha ocurrido un error inesperado");
 
+            if (notification.RecipientUserId != userId)
+                throw new InvalidOperationException("No tienes permiso para modificar esta notificación");
+
             notification.IsRead = true;
 
             await _notificationRepository.UpdateAsync(notificationId, notification);

@@ -33,6 +33,7 @@ public class HomeController(
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(PostFilterViewModel filterVm)
     {
         var userId = GetCurrentUserId();

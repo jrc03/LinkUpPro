@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LinkUpPro.Web.Controllers
 {
+    [AllowAnonymous]
     public class LoginController : Controller
     {
         private readonly IAccountService _accountService;

@@ -164,9 +164,17 @@ public class PostController(
     {
         var userId = GetCurrentUserId();
 
-        await postService.DeletePostAsync(userId, id);
+        try
+        {
+            await postService.DeletePostAsync(userId, id);
 
-        TempData["Success"] = "La publicación fue eliminada correctamente.";
-        return RedirectToAction("Index", "Home");
+            TempData["Success"] = "La publicación fue eliminada correctamente.";
+            return RedirectToAction("Index", "Home");
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction("Index", "Home");
+        }
     }
 }

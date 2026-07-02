@@ -17,30 +17,61 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id);
         }
 
-        public async Task<IReadOnlyList<Post>> GetUserPostsWithDetailsAsync(string userId)
+        public async Task<IReadOnlyList<Post>> GetUserPostsWithDetailsAsync(string userId, PostQueryFilter? filter = null)
         {
-            return await _context.Posts
+            var query = _context.Posts
                 .Include(x => x.User)
                 .Include(x => x.Comments)
                 .Include(x => x.Reactions)
                 .Where(x => x.UserId == userId)
-                .Where(x => x.IsDeleted != true)
+                .Where(x => x.IsDeleted != true);
+
+            query = ApplyFilter(query, filter);
+
+            return await query
                 .OrderByDescending(x => x.CreatedAt)
                 .ToListAsync();
         }
 
-        public async Task<IReadOnlyList<Post>> GetFriendsFeedAsync(IReadOnlyList<string> friendIds)
+        public async Task<IReadOnlyList<Post>> GetFriendsFeedAsync(IReadOnlyList<string> friendIds, PostQueryFilter? filter = null)
         {
-            return await _context.Posts
+            var query = _context.Posts
                 .Include(x => x.User)
                 .Include(x => x.Comments)
                 .Include(x => x.Reactions)
                 .Where(x => friendIds.Contains(x.UserId))
                 .Where(x => !x.IsDeleted)
-                .Where(x => x.Privacy == PrivacyType.OnlyFriends)
+                .Where(x => x.Privacy == PrivacyType.OnlyFriends);
+
+            query = ApplyFilter(query, filter);
+
+            return await query
                 .OrderByDescending(x => x.CreatedAt)
                 .AsNoTracking()
                 .ToListAsync();
+        }
+
+        private static IQueryable<Post> ApplyFilter(IQueryable<Post> query, PostQueryFilter? filter)
+        {
+            if (filter is null)
+                return query;
+
+            if (!string.IsNullOrWhiteSpace(filter.SearchText))
+                query = query.Where(x => x.Content.Contains(filter.SearchText));
+
+            if (!string.IsNullOrWhiteSpace(filter.ContentType))
+                query = query.Where(x => x.ContentType == filter.ContentType);
+
+            if (filter.DateFrom.HasValue)
+                query = query.Where(x => x.CreatedAt >= filter.DateFrom.Value);
+
+            if (filter.DateTo.HasValue)
+                query = query.Where(x => x.CreatedAt <= filter.DateTo.Value.AddDays(1));
+
+            if (filter.IsEdited.HasValue)
+                query = query.Where(x => x.IsEdited == filter.IsEdited.Value);
+
+            return query;
         }
 
         public async Task<Dictionary<Guid, (int Likes, int Dislikes, int Comments)>> GetPostCountsAsync(IEnumerable<Guid> postIds)

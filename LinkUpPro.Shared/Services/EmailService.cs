@@ -49,6 +49,7 @@ namespace LinkUpPro.Shared.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Ocurrió una excepción {ex.Message}, ex");
+                throw;
             }
         }
     }
