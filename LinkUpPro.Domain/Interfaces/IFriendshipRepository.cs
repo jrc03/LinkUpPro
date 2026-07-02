@@ -6,7 +6,6 @@ namespace LinkUpPro.Domain.Interfaces
     {
         Task<bool> AreFriendsActiveAsync(string userId1, string userId2);
         Task<IReadOnlyList<Friendship>> GetActiveFriendsAsync(string userId);
-        Task<int> CountActiveFriendsAsync(string userId);
         Task<IReadOnlyList<string>> GetActiveFriendIdsAsync(string userId);
         Task<Friendship?> GetActiveFriendshipByIdAsync(Guid friendshipId, string currentUserId);
         Task<IReadOnlyList<(string User1Id, string User2Id)>> GetActiveFriendshipPairsBetweenUserSetsAsync(IEnumerable<string> leftUserIds, IEnumerable<string> rightUserIds);

@@ -34,14 +34,6 @@ namespace LinkUpPro.Infrastructure.Persistence.Repositories
                .ToListAsync();
         }
 
-        public async Task<int> CountActiveFriendsAsync(string userId)
-        {
-            return await _context.Friendships
-                .CountAsync(f =>
-                    (f.User1Id == userId || f.User2Id == userId) &&
-                    f.Status == FriendshipStatus.Active);
-        }
-
         public async Task<IReadOnlyList<string>> GetActiveFriendIdsAsync(string userId)
         {
             return await _context.Friendships

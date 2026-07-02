@@ -20,7 +20,6 @@ namespace LinkUpPro.Application.Services
 
         public async Task<int> CountActiveFriendsAsync(string userId)
         {
-            // Corregido Media #9: el controller ya no calcula totales tras cargar la lista completa.
             var friendIds = await _friendshipRepository.GetActiveFriendIdsAsync(userId);
             var activeFriendIds = await _accountService.GetActiveUserIdsAsync(friendIds);
             return activeFriendIds.Count;
@@ -43,7 +42,6 @@ namespace LinkUpPro.Application.Services
 
         public async Task<FriendshipDto?> GetActiveFriendshipByIdAsync(Guid friendshipId, string currentUserId)
         {
-            // Corregido Alta #2: se busca la amistad específica sin traer todos los amigos a memoria.
             var friendship = await _friendshipRepository.GetActiveFriendshipByIdAsync(friendshipId, currentUserId);
             if (friendship is null)
                 return null;
@@ -100,10 +98,8 @@ namespace LinkUpPro.Application.Services
                 })
                 .ToList();
 
-            // Corregido Alta #1: el filtro por búsqueda vive en Application, no en el controller.
             result = ApplyFriendSearch(result, search).ToList();
 
-            // Corregido Media #7: la ordenación alfabética vive en Application.
             return result
                 .OrderBy(f => f.FriendName)
                 .ThenBy(f => f.FriendUserName)
@@ -114,7 +110,6 @@ namespace LinkUpPro.Application.Services
         {
             var term = NormalizeSearch(search);
 
-            // Corregido Alta #3 y #6: el repositorio trae conjuntos base; el service decide disponibilidad.
             var usersByName = await _friendshipRepository.GetUsersExceptAsync(currentUserId, term);
             var users = usersByName.ToDictionary(u => u.Id, u => u);
 
@@ -133,7 +128,7 @@ namespace LinkUpPro.Application.Services
                 }
             }
 
-            if (!users.Any())
+            if (users.Count == 0)
                 return new List<UserSummaryDto>();
 
             var candidateIds = users.Keys.ToList();
@@ -155,7 +150,7 @@ namespace LinkUpPro.Application.Services
                     !pendingUserSet.Contains(u.Id))
                 .ToList();
 
-            if (!availableUsers.Any())
+            if (availableUsers.Count == 0)
                 return new List<UserSummaryDto>();
 
             var availableUserIds = availableUsers.Select(u => u.Id).ToList();
@@ -182,7 +177,8 @@ namespace LinkUpPro.Application.Services
             var targetFriendIds = await _friendshipRepository.GetActiveFriendIdsAsync(targetUserId);
 
             var currentActiveFriendIds = await _accountService.GetActiveUserIdsAsync(currentFriendIds);
-            var targetFriendSet = new HashSet<string>(targetFriendIds);
+            var targetActiveFriendIds = await _accountService.GetActiveUserIdsAsync(targetFriendIds);
+            var targetFriendSet = new HashSet<string>(targetActiveFriendIds);
 
             var mutualIds = currentActiveFriendIds
                 .Where(id => id != currentUserId && id != targetUserId && targetFriendSet.Contains(id))
@@ -282,7 +278,6 @@ namespace LinkUpPro.Application.Services
                 FriendPhoto = friend.ProfilePhoto,
                 Status = friendship.Status,
                 CreatedAt = friendship.CreatedAt,
-                // Corregido Baja #11: se reutiliza el conteo ya calculado por el service.
                 MutualFriendsCount = mutualCounts.TryGetValue(friend.Id, out var count) ? count : 0
             };
         }
@@ -306,7 +301,6 @@ namespace LinkUpPro.Application.Services
             var activeCurrentFriendSet = new HashSet<string>(activeCurrentFriendIds);
             var targetSet = new HashSet<string>(targetIds);
 
-            // Corregido Media #8: una sola consulta batch para evitar N+1; el cruce en memoria es O(pares retornados).
             var pairs = await _friendshipRepository.GetActiveFriendshipPairsBetweenUserSetsAsync(activeCurrentFriendIds, targetIds);
 
             foreach (var pair in pairs)
