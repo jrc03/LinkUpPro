@@ -1,5 +1,4 @@
 using AutoMapper;
-using System.Linq;
 using LinkUpPro.Application.DTOs.Battleship;
 using LinkUpPro.Application.Interfaces;
 using LinkUpPro.Domain.Entities;
@@ -171,7 +170,7 @@ namespace LinkUpPro.Application.Services
                 Column = dto.Column
             };
 
-            var afkResult = await CheckInactivityAsync(dto.GameId);
+            var afkResult = CheckInactivityCore(game);
 
             if (afkResult.GameFinished)
             {
@@ -326,62 +325,67 @@ namespace LinkUpPro.Application.Services
             var game = await _gameRepository.GetGameWithDetailsAsync(gameId);
 
             if (game is null)
-            {
                 return new OperationResultDto
                 {
                     IsSuccess = false,
                     Message = "La partida no existe."
                 };
-            }
 
+            var result = CheckInactivityCore(game);
+
+            // Si el core marcó la partida como abandonada, persistir el cambio.
+            if (result.GameFinished)
+                await _unitOfWork.CompleteAsync();
+
+            return result;
+        }
+
+        /// <summary>
+        /// Evalúa la inactividad de 48 h sobre un objeto Game ya cargado en memoria.
+        /// No realiza ninguna query adicional ni llama a SaveChanges.
+        /// Usado internamente por AttackAsync para evitar cargar el juego dos veces.
+        /// </summary>
+        private OperationResultDto CheckInactivityCore(Game game)
+        {
             if (game.Status != GameStatus.InBattle)
-            {
                 return new OperationResultDto
                 {
                     IsSuccess = true,
                     Message = "La partida no está en fase de ataque; no hay abandono por inactividad que aplicar."
                 };
-            }
 
             if (game.TurnStartedAt is null)
-            {
                 return new OperationResultDto
                 {
                     IsSuccess = false,
                     Message = "La partida no tiene un turno activo registrado."
                 };
-            }
 
             if (!IsPlayerInGame(game, game.CurrentTurnPlayerId))
-            {
                 return new OperationResultDto
                 {
                     IsSuccess = false,
                     Message = "El turno actual no pertenece a un jugador de la partida."
                 };
-            }
 
             var elapsedTime = DateTime.UtcNow - game.TurnStartedAt.Value;
 
             if (elapsedTime < TimeSpan.FromHours(48))
-            {
                 return new OperationResultDto
                 {
                     IsSuccess = true,
                     Message = "La partida sigue activa."
                 };
-            }
 
             var inactivePlayerId = game.CurrentTurnPlayerId;
             var winnerId = GetOpponentId(game, inactivePlayerId);
 
+            // Mutamos el objeto en memoria; el llamador decide cuándo persistir.
             game.Status = GameStatus.Abandoned;
             game.WinnerId = winnerId;
             game.FinishedAt = DateTime.UtcNow;
             game.CurrentTurnPlayerId = string.Empty;
             game.TurnStartedAt = null;
-
-            await _unitOfWork.CompleteAsync();
 
             return new OperationResultDto
             {
@@ -544,6 +548,13 @@ namespace LinkUpPro.Application.Services
                     WinnerId = game.WinnerId
                 };
             }
+
+            if (game.Status != GameStatus.InBattle)
+                return new OperationResultDto
+                {
+                    IsSuccess = false,
+                    Message = "Solo puedes rendirte durante la fase de combate."
+                };
 
             var winnerId = GetOpponentId(game, playerId);
 
