@@ -30,11 +30,21 @@ Para poder compilar y ejecutar este proyecto, necesitas:
    cd LinkUpPro
    ```
 
-2. **Configurar la cadena de conexión**
-   Abre el archivo `appsettings.json` dentro de la carpeta `LinkUpPro.Web`. Asegúrate de que la cadena de conexión `DefaultConnection` apunte a tu servidor SQL Server:
+2. **Configurar la cadena de conexión y SMTP**
+   Abre el archivo `appsettings.json` dentro de la carpeta `LinkUpPro.Web`. Asegúrate de que la cadena de conexión `DefaultConnection` apunte a tu servidor SQL Server, y que la sección `EmailSettings` contenga los datos de tu servidor SMTP (ej. Gmail):
    ```json
    "ConnectionStrings": {
      "DefaultConnection": "Server=localhost;Database=LinkUpProDB;User Id=sa;Password=TuPassword;TrustServerCertificate=true"
+   },
+   "EmailSettings": {
+     "SenderName": "LinkUp Pro",
+     "SenderEmail": "tu-correo@gmail.com",
+     "SmtpHost": "smtp.gmail.com",
+     "SmtpPort": 587,
+     "SmtpUser": "tu-correo@gmail.com",
+     "SmtpPassword": "tu-contraseña-de-aplicacion",
+     "UseSsl": true,
+     "RequiresAuthentication": true
    }
    ```
 
@@ -47,12 +57,12 @@ Para poder compilar y ejecutar este proyecto, necesitas:
 
    - **Migración de Identidad (IdentityContext):**
      ```bash
-     dotnet ef database update --project LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.Identity --startup-project LinkUpPro.Web
+     dotnet ef database update --project LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.Identity --startup-project LinkUpPro.Web --context IdentityContext
      ```
 
    - **Migración de Persistencia/Dominio (AppDbContext):**
      ```bash
-     dotnet ef database update --project LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.Persistence --startup-project LinkUpPro.Web
+     dotnet ef database update --project LinkUpPro.Infrastructure/LinkUpPro.Infrastructure.Persistence --startup-project LinkUpPro.Web --context AppDbContext
      ```
 
 4. **Ejecutar la aplicación**
