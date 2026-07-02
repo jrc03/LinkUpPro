@@ -54,6 +54,88 @@
         </div>
     </div>
 
+    <!-- Listado de amigos -->
+    <div class="card border-light shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="card-title text-dark mb-0">Listado de amigos</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3 mb-3">
+                <div class="col-md-9 col-sm-8">
+                    <input type="text" name="search" class="form-control" placeholder="Buscar amigos por nombre o username..." value="@Model.SearchTerm" />
+                </div>
+                <div class="col-md-3 col-sm-4 d-grid">
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                </div>
+            </form>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+            {
+                <div class="mt-2 d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small">Búsqueda activa para: <strong>@Model.SearchTerm</strong></span>
+                    <a asp-action="Index" class="btn btn-link btn-sm p-0 text-decoration-none">Limpiar búsqueda</a>
+                </div>
+            }
+
+            @if (!Model.Friends.Any())
+            {
+                <div class="text-muted p-4 text-center">
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                    {
+                        <span>No se encontraron amigos que coincidan con el criterio ingresado.</span>
+                    }
+                    else
+                    {
+                        <span>Todavía no tiene amigos agregados.</span>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    @foreach (var friend in Model.Friends)
+                    {
+                        <div class="col">
+                            <div class="card h-100 border border-light shadow-sm">
+                                <div class="card-body d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center">
+                                        <img src="@(string.IsNullOrEmpty(friend.FriendPhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(friend.FriendName)}&background=0d6efd&color=fff" : friend.FriendPhoto)"
+                                             class="rounded-circle border me-3"
+                                             style="width: 60px; height: 60px; object-fit: cover;"
+                                             alt="Foto de @friend.FriendName" />
+                                        <div>
+                                            <h6 class="mb-1 text-dark">@friend.FriendName</h6>
+                                            <div class="text-muted small mb-1">@@@friend.FriendUserName</div>
+                                            <a asp-action="MutualFriends" asp-route-friendId="@friend.FriendId" class="text-decoration-none small text-primary">
+                                                @friend.MutualFriendsCount amigo(s) en común
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Acciones
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <a class="dropdown-item" asp-action="Profile" asp-route-friendId="@friend.FriendId">
+                                                    Ver Perfil
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item text-danger" asp-action="Remove" asp-route-id="@friend.Id">
+                                                    Eliminar Amigo
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
     <!-- Filtros de publicaciones -->
     <div class="card border-light shadow-sm mb-4">
         <div class="card-body">
@@ -140,87 +222,5 @@
                 <partial name="_PostCard" model="post" />
             }
         }
-    </div>
-
-    <!-- Listado de amigos -->
-    <div class="card border-light shadow-sm">
-        <div class="card-header bg-white py-3">
-            <h5 class="card-title text-dark mb-0">Listado de amigos</h5>
-        </div>
-        <div class="card-body">
-            <form method="get" asp-action="Index" class="row g-3 mb-3">
-                <div class="col-md-9 col-sm-8">
-                    <input type="text" name="search" class="form-control" placeholder="Buscar amigos por nombre o username..." value="@Model.SearchTerm" />
-                </div>
-                <div class="col-md-3 col-sm-4 d-grid">
-                    <button type="submit" class="btn btn-primary">Buscar</button>
-                </div>
-            </form>
-            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
-            {
-                <div class="mt-2 d-flex justify-content-between align-items-center mb-3">
-                    <span class="text-muted small">Búsqueda activa para: <strong>@Model.SearchTerm</strong></span>
-                    <a asp-action="Index" class="btn btn-link btn-sm p-0 text-decoration-none">Limpiar búsqueda</a>
-                </div>
-            }
-
-            @if (!Model.Friends.Any())
-            {
-                <div class="text-muted p-4 text-center">
-                    @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
-                    {
-                        <span>No se encontraron amigos que coincidan con el criterio ingresado.</span>
-                    }
-                    else
-                    {
-                        <span>Todavía no tiene amigos agregados.</span>
-                    }
-                </div>
-            }
-            else
-            {
-                <div class="row row-cols-1 row-cols-md-2 g-3">
-                    @foreach (var friend in Model.Friends)
-                    {
-                        <div class="col">
-                            <div class="card h-100 border border-light shadow-sm">
-                                <div class="card-body d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center">
-                                        <img src="@(string.IsNullOrEmpty(friend.FriendPhoto) ? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(friend.FriendName)}&background=0d6efd&color=fff" : friend.FriendPhoto)"
-                                             class="rounded-circle border me-3"
-                                             style="width: 60px; height: 60px; object-fit: cover;"
-                                             alt="Foto de @friend.FriendName" />
-                                        <div>
-                                            <h6 class="mb-1 text-dark">@friend.FriendName</h6>
-                                            <div class="text-muted small mb-1">@@@friend.FriendUserName</div>
-                                            <a asp-action="MutualFriends" asp-route-friendId="@friend.FriendId" class="text-decoration-none small text-primary">
-                                                @friend.MutualFriendsCount amigo(s) en común
-                                            </a>
-                                        </div>
-                                    </div>
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                            Acciones
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <li>
-                                                <a class="dropdown-item" asp-action="Profile" asp-route-friendId="@friend.FriendId">
-                                                    Ver Perfil
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a class="dropdown-item text-danger" asp-action="Remove" asp-route-id="@friend.Id">
-                                                    Eliminar Amigo
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
     </div>
 </div>
