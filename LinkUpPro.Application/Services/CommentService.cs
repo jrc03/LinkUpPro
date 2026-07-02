@@ -8,24 +8,21 @@ using LinkUpPro.Domain.Interfaces;
 
 namespace LinkUpPro.Application.Services
 {
-    public class CommentService : ICommentService
+    public class CommentService : GenericService, ICommentService
     {
         private readonly ICommentRepository _commentRepository;
         private readonly IPostRepository _postRepository;
         private readonly IPostService _postService;
         private readonly IFriendshipService _friendshipService;
         private readonly INotificationService _notificationService;
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly IMapper _mapper;
         private readonly IValidator<CreateCommentDto> _createValidator;
         private readonly IValidator<UpdateCommentDto> _updateValidator;
 
         public CommentService(ICommentRepository commentRepository, IPostRepository postRepository, IUnitOfWork unitOfWork, IMapper mapper, IValidator<CreateCommentDto> createValidator, IValidator<UpdateCommentDto> updateValidator, IFriendshipService friendshipService, IPostService postService, INotificationService notificationService)
+            : base(unitOfWork, mapper)
         {
             _commentRepository = commentRepository;
             _postRepository = postRepository;
-            _unitOfWork = unitOfWork;
-            _mapper = mapper;
             _createValidator = createValidator;
             _updateValidator = updateValidator;
             _friendshipService = friendshipService;

@@ -13,14 +13,12 @@ namespace LinkUpPro.Application.Services
         IFriendshipRepository friendshipRepository,
         IGenericRepository<Ship, Guid> shipRepository,
         IGenericRepository<Attack, Guid> attackRepository,
-        IMapper mapper) : IBattleshipService
+        IMapper mapper) : GenericService(unitOfWork, mapper), IBattleshipService
     {
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IGameRepository _gameRepository = gameRepository;
         private readonly IFriendshipRepository _friendshipRepository = friendshipRepository;
         private readonly IGenericRepository<Ship, Guid> _shipRepository = shipRepository;
         private readonly IGenericRepository<Attack, Guid> _attackRepository = attackRepository;
-        private readonly IMapper _mapper = mapper;
         private const int BoardSize = 12;
         private static readonly int[] RequiredShipSizes = [2, 3, 3, 4, 5];
 

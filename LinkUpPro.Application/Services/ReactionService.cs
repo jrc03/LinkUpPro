@@ -8,25 +8,22 @@ using LinkUpPro.Domain.Interfaces;
 
 namespace LinkUpPro.Application.Services
 {
-    public class ReactionService : IReactionService
+    public class ReactionService : GenericService, IReactionService
     {
         private readonly IReactionRepository _reactionRepository;
         private readonly IPostService _postService;
         private readonly IPostRepository _postRepository;
         private readonly IValidator<CreateReactionDto> _validator;
         private readonly INotificationService _notificationService;
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly IMapper _mapper;
 
         public ReactionService(IReactionRepository reactionRepository, IValidator<CreateReactionDto> validator, IUnitOfWork unitOfWork, IPostService postService, IPostRepository postRepository, INotificationService notificationService, IMapper mapper)
+            : base(unitOfWork, mapper)
         {
             _reactionRepository = reactionRepository;
             _validator = validator;
-            _unitOfWork = unitOfWork;
             _postService = postService;
             _postRepository = postRepository;
             _notificationService = notificationService;
-            _mapper = mapper;
         }
 
         public async Task<ReactionDto?> SetReactionAsync(string userId, CreateReactionDto dto)

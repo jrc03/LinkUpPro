@@ -7,23 +7,20 @@ using LinkUpPro.Domain.Interfaces;
 
 namespace LinkUpPro.Application.Services
 {
-    public class NotificationService : INotificationService
+    public class NotificationService : GenericService, INotificationService
     {
         private readonly INotificationRepository _notificationRepository;
-        private readonly IUnitOfWork _unitOfWork;
         private readonly IPostService _postService;
         private readonly IPostRepository _postRepository;
         private readonly IUserRepository _userRepository;
-        private readonly IMapper _mapper;
 
         public NotificationService(INotificationRepository notificationRepository, IUnitOfWork unitOfWork, IPostService postService, IPostRepository postRepository, IUserRepository userRepository, IMapper mapper)
+            : base(unitOfWork, mapper)
         {
             _notificationRepository = notificationRepository;
-            _unitOfWork = unitOfWork;
             _postService = postService;
             _postRepository = postRepository;
             _userRepository = userRepository;
-            _mapper = mapper;
         }
 
         public async Task CreateNotificationAsync(NotificationType type, string triggerUserId, string recipientUserId, Guid postId, Guid? commentId)

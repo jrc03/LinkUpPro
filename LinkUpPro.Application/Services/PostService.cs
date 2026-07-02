@@ -11,10 +11,8 @@ using DomainFilter = LinkUpPro.Domain.Interfaces.PostQueryFilter;
 
 namespace LinkUpPro.Application.Services
 {
-    public class PostService : IPostService
+    public class PostService : GenericService, IPostService
     {
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly IMapper _mapper;
         private readonly IValidator<CreatePostDto> _createValidator;
         private readonly IValidator<UpdatePostDto> _updateValidator;
         private readonly IPostRepository _postRepository;
@@ -22,9 +20,8 @@ namespace LinkUpPro.Application.Services
         private readonly IFriendshipService _friendshipService;
 
         public PostService(IUnitOfWork unitOfWork, IMapper mapper, IValidator<CreatePostDto> createValidator, IValidator<UpdatePostDto> updateValidator, IPostRepository postRepository, IFileManager fileManager, IFriendshipService friendshipService)
+            : base(unitOfWork, mapper)
         {
-            _unitOfWork = unitOfWork;
-            _mapper = mapper;
             _createValidator = createValidator;
             _updateValidator = updateValidator;
             _postRepository = postRepository;

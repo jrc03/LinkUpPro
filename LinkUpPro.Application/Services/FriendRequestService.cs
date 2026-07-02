@@ -8,10 +8,8 @@ using LinkUpPro.Domain.Interfaces;
 
 namespace LinkUpPro.Application.Services
 {
-    public class FriendRequestService(IUnitOfWork unitOfWork, IMapper mapper, IFriendRequestRepository friendRequestRepository, IFriendshipRepository friendshipRepository, IAccountService accountService) : IFriendRequestService
+    public class FriendRequestService(IUnitOfWork unitOfWork, IMapper mapper, IFriendRequestRepository friendRequestRepository, IFriendshipRepository friendshipRepository, IAccountService accountService) : GenericService(unitOfWork, mapper), IFriendRequestService
     {
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
-        private readonly IMapper _mapper = mapper;
         private readonly IFriendRequestRepository _friendRequestRepository = friendRequestRepository;
         private readonly IFriendshipRepository _friendshipRepository = friendshipRepository;
         private readonly IAccountService _accountService = accountService;
