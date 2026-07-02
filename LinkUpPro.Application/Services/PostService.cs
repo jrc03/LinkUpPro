@@ -47,9 +47,15 @@ namespace LinkUpPro.Application.Services
                 var videoId = ExtractYouTubeVideoId(dto.YoutubeUrl) ?? throw new InvalidOperationException("No se pudo extraer el ID del video.");
                 mediaUrl = $"https://www.youtube.com/embed/{videoId}";
             }
-            else if (dto.ContentType == "Image" && mediaStream != null)
+            else if (dto.ContentType == "Image")
             {
+                if (mediaStream is null)
+                    throw new InvalidOperationException("Debe seleccionar una imagen para crear la publicación.");
+
                 mediaUrl = _fileManager.Upload(mediaStream, post.Id, "Posts", mediaFileName);
+
+                if (string.IsNullOrEmpty(mediaUrl))
+                    throw new InvalidOperationException("El archivo seleccionado no tiene un formato de imagen válido.");
             }
 
             if (mediaUrl is null)
